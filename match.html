@@ -99,7 +99,10 @@ let S = null, M = null, rev = -1, idx = 0, fails = 0, hls = null, timer = null, 
 // Load data: plays ~20s behind the live edge with a bigger buffer, so weak networks do not stall
 let loadData = false;
 try { loadData = localStorage.vloaddata === '1'; } catch {}
-const lagLimit = () => loadData ? 75 : (hls ? 15 : 45);
+const LD_MIN = 10, LD_MAX = 30;                 // Load data: starts about 10s behind, grows with network trouble, never past 30s
+let loadDelay = LD_MIN;
+try { loadDelay = Math.max(LD_MIN, Math.min(LD_MAX, +sessionStorage.vloaddelay || LD_MIN)); } catch {}
+const lagLimit = () => loadData ? LD_MAX + 30 : (hls ? 15 : 45);
 let audioNeedsTap = false, defaultDone = false, shown = false, soonT = null, autoMuted = false, curProxy = false;
 function setStatus(t) { clearTimeout(soonT); $('status').textContent = t; $('status').style.display = t ? 'grid' : 'none'; }
 function setSoon(t, ms) { clearTimeout(soonT); $('status').style.display = 'none'; soonT = setTimeout(() => setStatus(t), ms); }   // stay quiet unless it takes long
@@ -145,7 +148,7 @@ function play(viaProxy) {
         startFragPrefetch: true,
         manifestLoadingMaxRetry: 4, manifestLoadingRetryDelay: 500, levelLoadingMaxRetry: 4, levelLoadingRetryDelay: 500,
         fragLoadingMaxRetry: 6,
-        liveSyncDuration: 20, liveMaxLatencyDuration: 60, maxLiveSyncPlaybackRate: 1,   // stay about 20 seconds behind live
+        liveSyncDuration: loadDelay, liveMaxLatencyDuration: loadDelay + 10, maxLiveSyncPlaybackRate: 1,   // stay a few seconds behind live (the gap grows on a weak network, up to 30s)
         maxBufferLength: 45, maxMaxBufferLength: 90, backBufferLength: 10
       } : {
         lowLatencyMode: true,
@@ -190,6 +193,16 @@ video.addEventListener('playing', () => {
 /* ---------- auto-reconnect when the internet is slow or the stream falls behind ---------- */
 let lagBad = 0, bufFor = 0, waits = [], lastAuto = 0, autos = [];
 video.addEventListener('waiting', () => { const n = Date.now(); waits = waits.filter(t => n - t < 60000); waits.push(n); });
+let lastGrow = 0;
+function growDelay() {                 // Load data: the network stalled, so sit further behind live (max 30s)
+  const n = Date.now();
+  if (!loadData || loadDelay >= LD_MAX || n - lastGrow < 8000 || !hls) return;
+  lastGrow = n; loadDelay = Math.min(LD_MAX, loadDelay + 5);
+  try { sessionStorage.vloaddelay = loadDelay; } catch {}
+  hls.config.liveSyncDuration = loadDelay; hls.config.liveMaxLatencyDuration = loadDelay + 10;
+  drawLd();
+}
+video.addEventListener('waiting', growDelay);
 function liveEdge() {                 // newest picture available, or 0 when this is not a live stream
   try {
     if (hls) { const L = hls.levels && hls.levels[hls.currentLevel]; return L && L.details && L.details.live && hls.liveSyncPosition ? hls.liveSyncPosition : 0; }
@@ -327,10 +340,10 @@ function setLock(on) {
   $('shield').hidden = $('unlockBtn').hidden = !on; $('tools').hidden = on; video.controls = !on;
   if (on) hint('Screen locked');
 }
-function drawLd() { const b = $('ldBtn'); b.textContent = 'Load data: ' + (loadData ? 'On' : 'Off'); b.classList.toggle('on', loadData); b.setAttribute('aria-pressed', loadData); }
+function drawLd() { const b = $('ldBtn'); b.textContent = 'Load data: ' + (loadData ? 'On · ~' + loadDelay + 's' : 'Off'); b.classList.toggle('on', loadData); b.setAttribute('aria-pressed', loadData); }
 $('ldBtn').onclick = () => {
   loadData = !loadData; try { localStorage.vloaddata = loadData ? '1' : '0'; } catch {}
-  drawLd(); hint(loadData ? 'Load data on: playing a few seconds behind live' : 'Load data off: back to live');
+  drawLd(); hint(loadData ? 'Load data on: a few seconds behind live (up to 30s on a weak network)' : 'Load data off: back to live');
   if (curKey) { fails = 0; play(curProxy); }   // restart the stream with the new buffering
 };
 drawLd();
