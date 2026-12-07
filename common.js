@@ -63,49 +63,38 @@ function whenLabel(iso) {
   return day + ' ' + time;
 }
 
-// Live first, then pinned, then by kick-off time. Finished matches are hidden.
+// Matches are ordered by the date and time they are played: today first, then tomorrow, and so on.
+// A match that is live right now counts as today and sits at the top of it. Finished matches are hidden.
+const dayStart = d => { const x = new Date(d); return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); };
+const matchDay = m => m.status === 'live' ? dayStart(Date.now()) : dayStart(m.kickoff);
 const visibleMatches = S => S.matches.filter(m => m.status !== 'finished').sort((a, b) =>
-  (b.status === 'live') - (a.status === 'live') || (b.pinned - a.pinned) || new Date(a.kickoff) - new Date(b.kickoff));
+  matchDay(a) - matchDay(b) || (b.status === 'live') - (a.status === 'live') || new Date(a.kickoff) - new Date(b.kickoff));
 
 function matchCard(m, currentId) {
   const bg = bgUrl(m.bg);
   const style = bg ? ` style="--bgimg:url('${esc(bg)}')"` : '';
   const live = m.status === 'live';
   return `<a class="card${m.id === currentId ? ' current' : ''}${live ? ' is-live' : ''}" href="/match?id=${encodeURIComponent(m.id)}"${style}>
+    <div class="lg-tag">${logo(m.leagueLogo, m.league)}<span>${esc(m.league)}</span></div>
     <div class="team">${logo(m.homeLogo, m.home, true)}<span>${esc(m.home)}</span></div>
     <div class="mid"><span class="vs">vs</span>${live ? '<span class="live">● LIVE</span>' : `<span class="when">${esc(whenLabel(m.kickoff))}</span>`}</div>
     <div class="team">${logo(m.awayLogo, m.away, true)}<span>${esc(m.away)}</span></div></a>`;
 }
-// League order: Premier League, Champions League, La Liga, then everything else.
-// On a Champions League match day (live now, or the next match day on the calendar) the Champions League goes first,
-// followed by the Premier League, La Liga and the rest.
-const leagueKey = n => String(n || '').toLowerCase();
-const isCL = n => /champions league/.test(leagueKey(n));
-const isPL = n => /premier league/.test(leagueKey(n));
-const isLaLiga = n => /la ?liga/.test(leagueKey(n));
-function championsLeagueDay(list) {
-  const dayKey = d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-  if (list.some(m => m.status === 'live' && isCL(m.league))) return true;
-  const upcoming = list.filter(m => m.status !== 'live');
-  if (!upcoming.length) return false;
-  const today = dayKey(new Date());
-  const days = upcoming.map(m => dayKey(new Date(m.kickoff))).filter(d => d >= today);
-  if (!days.length) return false;
-  const next = Math.min(...days);
-  return upcoming.some(m => isCL(m.league) && dayKey(new Date(m.kickoff)) === next);
+// One section per day (Today, Tomorrow, Wednesday ...), matches inside it in kick-off order.
+function dayLabel(ts) {
+  const days = Math.round((ts - dayStart(Date.now())) / 86400000);
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Tomorrow';
+  if (days === -1) return 'Yesterday';
+  const d = new Date(ts);
+  return days > 1 && days < 7 ? d.toLocaleDateString('en-US', { weekday: 'long' })
+    : d.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'short' });
 }
-function leagueRank(name, clDay) {
-  if (clDay) return isCL(name) ? 0 : isPL(name) ? 1 : isLaLiga(name) ? 2 : 3;
-  return isPL(name) ? 0 : isCL(name) ? 1 : isLaLiga(name) ? 2 : 3;
-}
-function leagueCards(list, currentId) {
+function leagueCards(list, currentId) {   // (name kept so index.html and match.html work unchanged)
   const groups = new Map();
-  for (const m of list) { if (!groups.has(m.league)) groups.set(m.league, []); groups.get(m.league).push(m); }
-  const clDay = championsLeagueDay(list);
-  const ordered = [...groups].map((g, i) => ({ g, i })).sort((x, y) => leagueRank(x.g[0], clDay) - leagueRank(y.g[0], clDay) || x.i - y.i).map(x => x.g);
-  return ordered.map(([name, ms]) => {
-    const lg = (ms.find(x => x.leagueLogo) || {}).leagueLogo || '';
+  for (const m of list) { const k = matchDay(m); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); }
+  return [...groups].sort((x, y) => x[0] - y[0]).map(([ts, ms]) => {
     const n = ms.length;
-    return `<section class="league"><div class="league-head">${logo(lg, name)}<h2>${esc(name)}</h2><span class="count">${n} match${n === 1 ? '' : 'es'}</span></div><div class="cards">${ms.map(m => matchCard(m, currentId)).join('')}</div></section>`;
+    return `<section class="league"><div class="league-head"><h2>${esc(dayLabel(ts))}</h2><span class="count">${n} match${n === 1 ? '' : 'es'}</span></div><div class="cards">${ms.map(m => matchCard(m, currentId)).join('')}</div></section>`;
   }).join('');
 }
