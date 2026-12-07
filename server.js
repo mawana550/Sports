@@ -23,19 +23,7 @@ function seed() {
     rev: 1,
     leagueName: 'Village League TV',
     siteName: 'Rock Videos',
-    matches: [
-      {
-        id: uid(), home: 'Hunters FC', away: 'Eagles United', league: 'Village League',
-        homeLogo: '', awayLogo: '',
-        kickoff: new Date(now).toISOString(), status: 'live', pinned: true,
-        sources: [{ type: 'hls', url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', label: 'Demo test stream' }]
-      },
-      {
-        id: uid(), home: 'Rock Rangers', away: 'Valley Stars', league: 'Village League',
-        homeLogo: '', awayLogo: '',
-        kickoff: new Date(now + 2 * 86400000).toISOString(), status: 'upcoming', pinned: true, sources: []
-      }
-    ],
+    matches: [],
     commentary: []
   };
 }
@@ -65,6 +53,14 @@ if (!db.commentaryMoved) {
     for (const m of db.matches) if (m.status !== 'finished' && !(m.commentary && m.commentary.length))
       m.commentary = db.commentary.map(c => ({ label: c.label, url: c.url }));
   db.commentaryMoved = true; save(false);
+}
+// remove the old hard-coded demo teams (Hunters FC, Eagles United, Rock Rangers, Valley Stars) from existing data, once
+if (!db.demoPurged) {
+  const DEMO = ['hunters fc', 'eagles united', 'eagle united', 'rock rangers', 'valley stars', 'valley'];
+  const isDemo = n => DEMO.includes(String(n || '').trim().toLowerCase());
+  db.matches = db.matches.filter(m => !(isDemo(m.home) || isDemo(m.away)));
+  db.teams = (db.teams || []).filter(t => !isDemo(t.name));
+  db.demoPurged = true; save(false);
 }
 const cleanTeam = b => ({ name: str(b.name, 40), logo: isLogo(str(b.logo, 500)) ? str(b.logo, 500) : '' });
 
