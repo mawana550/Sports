@@ -75,6 +75,25 @@ function save(bump = true) {
 const str = (v, n = 120) => String(v ?? '').trim().slice(0, n);
 const isUrl = u => /^https?:\/\//i.test(u);
 const isLogo = u => isUrl(u) || /^\/(logos|backgrounds)\/[\w.-]+\.(png|webp|jpe?g|svg|gif)$/i.test(u); // own club badges live in /logos
+// Screen layout drawn over the video: liquid-glass panels and logos, positioned in % of the picture
+function cleanOverlay(o) {
+  if (!o || !Array.isArray(o.panels)) return null;
+  const num = (v, lo, hi, d) => { v = Number(v); return Number.isFinite(v) ? Math.round(Math.max(lo, Math.min(hi, v)) * 10) / 10 : d; };
+  const panels = o.panels.slice(0, 8).map((p, i) => {
+    const logo = p && p.type === 'logo';
+    const x = num(p.x, 0, 100, 0), y = num(p.y, 0, 100, 0);
+    return {
+      id: str(p.id, 12).replace(/[^\w-]/g, '') || 'p' + i,
+      type: logo ? 'logo' : 'glass',
+      x, y, w: num(p.w, 2, 100 - x, 20), h: num(p.h, 2, 100 - y, 10),
+      opacity: num(p.opacity, 0, 100, 100),
+      color: /^#[0-9a-f]{6}$/i.test(p.color || '') ? p.color : '#ffffff',
+      tint: num(p.tint, 0, 100, 0), blur: num(p.blur, 0, 30, 8), radius: num(p.radius, 0, 50, 10), shine: num(p.shine, 0, 100, 70),
+      src: logo && isLogo(str(p.src, 500)) ? str(p.src, 500) : ''
+    };
+  });
+  return { panels };
+}
 function cleanMatch(b, id) {
   const sources = (Array.isArray(b.sources) ? b.sources : [])
     .map(s => ({ type: s.type === 'embed' ? 'embed' : 'hls', url: str(s.url, 1000), label: str(s.label, 40) }))
@@ -93,6 +112,7 @@ function cleanMatch(b, id) {
     league: str(b.league, 40) || 'Village League',
     leagueLogo: logo(b.leagueLogo),
     bg: bgRef(b.bg),
+    overlay: cleanOverlay(b.overlay),
     kickoff: isNaN(k) ? new Date().toISOString() : k.toISOString(),
     status: ['upcoming', 'live', 'finished'].includes(b.status) ? b.status : 'upcoming',
     pinned: !!b.pinned,
@@ -342,7 +362,7 @@ http.createServer(async (req, res) => {
     if (m === 'GET' && (p === '/' || p === '/index.html')) return sendFile(res, 'index.html');
     if (m === 'GET' && (p === '/admin' || p === '/admin.html')) return sendFile(res, 'admin.html');
     if (m === 'GET' && (p === '/match' || p === '/match.html')) return sendFile(res, 'match.html');
-    const STATIC = { '/common.js': 'application/javascript', '/common.css': 'text/css', '/manifest.json': 'application/manifest+json' };
+    const STATIC = { '/common.js': 'application/javascript', '/overlay.js': 'application/javascript', '/common.css': 'text/css', '/manifest.json': 'application/manifest+json' };
     if (m === 'GET' && STATIC[p]) return sendFile(res, p.slice(1), STATIC[p]);
 
     if (m === 'GET' && (p.startsWith('/logos/') || p.startsWith('/backgrounds/'))) {
@@ -382,7 +402,7 @@ http.createServer(async (req, res) => {
       if (mm) {
         const i = db.matches.findIndex(x => x.id === mm[1]);
         if (i < 0) return send(res, 404, { error: 'not found' });
-        if (m === 'PUT') { const nm = cleanMatch(await readBody(req), mm[1]); nm.extId = db.matches[i].extId || ''; db.matches[i] = nm; save(); return send(res, 200, db.matches[i]); }
+        if (m === 'PUT') { const body = await readBody(req); const nm = cleanMatch(body, mm[1]); if (body.overlay === undefined) nm.overlay = db.matches[i].overlay || null; nm.extId = db.matches[i].extId || ''; db.matches[i] = nm; save(); return send(res, 200, db.matches[i]); }
         if (m === 'DELETE') { db.matches.splice(i, 1); save(); return send(res, 200, { ok: true }); }
       }
       if (m === 'POST' && p === '/api/admin/teams') {
