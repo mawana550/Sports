@@ -32,6 +32,8 @@ try { db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch { db = seed(); 
 
 db.siteName = db.siteName || 'Rock Videos';
 db.siteLogo = db.siteLogo || '';
+db.defaultOverlay = db.defaultOverlay || null;   // screen layout used by every match that has no layout of its own
+db.defaultCrop = db.defaultCrop || null;
 const APP_LOGO = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRJvZ8m0GeeOMKrvLRZ59HZwFp5Yc-f8JiERU0Gnt-d2Q&s=10';
 if (!db.siteLogoInit) { if (!db.siteLogo) db.siteLogo = APP_LOGO; db.siteLogoInit = true; save(false); }
 if (!Array.isArray(db.backgrounds)) db.backgrounds = [
@@ -94,6 +96,13 @@ function cleanOverlay(o) {
   });
   return { panels };
 }
+// Crop: percent of the picture cut off each side (the cut part is not shown; the rest is zoomed to fill)
+function cleanCrop(c) {
+  if (!c || typeof c !== 'object') return null;
+  const n = v => { v = Number(v); return Number.isFinite(v) ? Math.round(Math.max(0, Math.min(45, v)) * 10) / 10 : 0; };
+  const o = { t: n(c.t), r: n(c.r), b: n(c.b), l: n(c.l), stretch: !!c.stretch };
+  return o.t || o.r || o.b || o.l ? o : null;
+}
 function cleanMatch(b, id) {
   const sources = (Array.isArray(b.sources) ? b.sources : [])
     .map(s => ({ type: s.type === 'embed' ? 'embed' : 'hls', url: str(s.url, 1000), label: str(s.label, 40) }))
@@ -113,6 +122,7 @@ function cleanMatch(b, id) {
     leagueLogo: logo(b.leagueLogo),
     bg: bgRef(b.bg),
     overlay: cleanOverlay(b.overlay),
+    crop: cleanCrop(b.crop),
     kickoff: isNaN(k) ? new Date().toISOString() : k.toISOString(),
     status: ['upcoming', 'live', 'finished'].includes(b.status) ? b.status : 'upcoming',
     pinned: !!b.pinned,
@@ -381,7 +391,7 @@ http.createServer(async (req, res) => {
     if (m === 'GET' && p === '/api/state') {
       const cid = new URL(req.url, 'http://x').searchParams.get('c');
       if (cid) seenViewers.set(cid.slice(0, 40), Date.now());
-      return send(res, 200, { proxyOk: viewerCount() < PROXY_MAX_VIEWERS, teams: db.teams, rev: db.rev, leagueName: db.leagueName, siteName: db.siteName, siteLogo: db.siteLogo, backgrounds: db.backgrounds, matches: db.matches, commentary: db.commentary });
+      return send(res, 200, { proxyOk: viewerCount() < PROXY_MAX_VIEWERS, teams: db.teams, rev: db.rev, leagueName: db.leagueName, siteName: db.siteName, siteLogo: db.siteLogo, defaultOverlay: db.defaultOverlay, defaultCrop: db.defaultCrop, backgrounds: db.backgrounds, matches: db.matches, commentary: db.commentary });
     }
 
     if (m === 'POST' && p === '/api/login') {
@@ -402,7 +412,7 @@ http.createServer(async (req, res) => {
       if (mm) {
         const i = db.matches.findIndex(x => x.id === mm[1]);
         if (i < 0) return send(res, 404, { error: 'not found' });
-        if (m === 'PUT') { const body = await readBody(req); const nm = cleanMatch(body, mm[1]); if (body.overlay === undefined) nm.overlay = db.matches[i].overlay || null; nm.extId = db.matches[i].extId || ''; db.matches[i] = nm; save(); return send(res, 200, db.matches[i]); }
+        if (m === 'PUT') { const body = await readBody(req); const nm = cleanMatch(body, mm[1]); if (body.overlay === undefined) nm.overlay = db.matches[i].overlay || null; if (body.crop === undefined) nm.crop = db.matches[i].crop || null; nm.extId = db.matches[i].extId || ''; db.matches[i] = nm; save(); return send(res, 200, db.matches[i]); }
         if (m === 'DELETE') { db.matches.splice(i, 1); save(); return send(res, 200, { ok: true }); }
       }
       if (m === 'POST' && p === '/api/admin/teams') {
@@ -457,6 +467,12 @@ http.createServer(async (req, res) => {
       }
       const bgm = p.match(/^\/api\/admin\/backgrounds\/([a-f0-9]+)$/);
       if (bgm && m === 'DELETE') { db.backgrounds = db.backgrounds.filter(x => x.id !== bgm[1]); save(); return send(res, 200, { ok: true }); }
+      if (m === 'PUT' && p === '/api/admin/layout') {      // one layout for ALL matches
+        const b = await readBody(req);
+        db.defaultOverlay = cleanOverlay(b.overlay); db.defaultCrop = cleanCrop(b.crop);
+        if (b.clearMatches) for (const x of db.matches) { x.overlay = null; x.crop = null; }   // drop layouts set on single matches
+        save(); return send(res, 200, { ok: true });
+      }
       if (m === 'PUT' && p === '/api/admin/settings') {
         const b = await readBody(req);
         db.leagueName = str(b.leagueName, 50) || db.leagueName;
