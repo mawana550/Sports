@@ -294,7 +294,9 @@ function drawInfo() {
   if (audio && dnode) $('delayBox').hidden = false;
 }
 let ovKey = null, cropOn = false, lockOn = false, hasLayout = false;
-function drawOverlay() {                    // the admin's screen layout for this match (glass panels, logos); default = slim bottom strip
+function drawOverlay() { try { drawOverlay2(); } catch (e) { console.warn('screen layout skipped', e); } }   // the video must always start, even if the layout file is missing
+function drawOverlay2() {
+  if (!window.Overlay) return;                    // the admin's screen layout for this match (glass panels, logos); default = slim bottom strip
   const ov = M.overlay || S.defaultOverlay || null, crop = M.crop || S.defaultCrop || null;   // the match's own layout, else the all-matches layout
   const k = JSON.stringify([ov, crop]);
   if (k === ovKey) return;
