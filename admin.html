@@ -45,6 +45,18 @@ a{color:var(--cyan)} @media(max-width:520px){.g2{grid-template-columns:1fr}}
 .bgl img{width:96px;height:54px;object-fit:cover;border-radius:6px;background:#0d1017;flex:none}
 .bgl b{flex:1;font-size:.9rem}
 .bt{display:block;cursor:pointer;padding:6px;border-radius:10px;background:#0d1017}.bt:hover{background:#232a3b}.bt.on{outline:2px solid var(--green)}
+
+.lyStage{position:relative;width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;margin-top:10px;touch-action:none;user-select:none;-webkit-user-select:none;
+  background:linear-gradient(180deg,#0b3d1e,#145a2c 55%,#0b3d1e)}
+.lyFake{position:absolute;left:0;right:0;bottom:1.2%;text-align:center;font:700 .8rem sans-serif;color:#fff;letter-spacing:.06em;opacity:.9}
+.lyFake i{position:absolute;left:4%;top:-1800%;font-style:normal;opacity:.0}
+.ovl.edit .ovp{pointer-events:auto;touch-action:none;cursor:move}
+.lyH{position:absolute;z-index:6;background:#fff;border:2px solid #02efe6;border-radius:8px;touch-action:none;box-shadow:0 1px 6px #0008}
+.lyH.se{width:22px;height:22px;cursor:nwse-resize} .lyH.n{width:44px;height:16px;cursor:ns-resize}
+.ovp.sel{outline:2px solid #02efe6;outline-offset:-2px}
+.lyChip{background:#232a3b} .lyChip.on{background:var(--cyan);color:#04130b;font-weight:700}
+.lyCtl .row2{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px} .lyCtl label b{color:#fff;float:right}
+.lyCtl input[type=color]{height:38px;padding:2px} .lyCtl input[type=range]{padding:0;accent-color:var(--cyan)}
 </style>
 </head>
 <body>
@@ -112,6 +124,17 @@ a{color:var(--cyan)} @media(max-width:520px){.g2{grid-template-columns:1fr}}
 <div class="acts"><button class="pri" id="saveBtn">Save</button><button id="anotherBtn">Save &amp; add another</button><button id="cancelM">Cancel</button></div>
 </dialog>
 
+<dialog id="lyDlg">
+<h1>🎨 Screen layout</h1><div class="meta" id="lyInfo"></div>
+<div class="lyStage" id="lyStage"><div class="lyFake">▮ SCORE / TICKER BURNED INTO THE STREAM ▮</div><div class="ovl edit" id="lyOv"></div><div class="lyH n" id="hN" hidden></div><div class="lyH se" id="hSE" hidden></div></div>
+<div class="meta">Drag a panel to move it. Drag the white handles to stretch it up/down or resize it. Fine-tune with the sliders.</div>
+<div class="bar" id="lyChips" style="margin-top:8px"></div>
+<div class="bar"><button class="pri" id="addGlass">＋ Liquid glass</button><button class="pri" id="addLogo">＋ Logo</button><button id="lyDup">Duplicate</button><button class="red" id="lyDel">Delete</button></div>
+<div class="lyCtl" id="lyCtl"></div>
+<div class="chk"><input type="checkbox" id="lyAll"><label for="lyAll" style="margin:0;color:#fff;font-size:.85rem">Use this layout on all other matches that are not finished</label></div>
+<div class="acts"><button class="pri" id="lySave">Save to this match</button><button id="lyReset">Reset to default</button><button id="lyClose">Close</button></div>
+</dialog>
+
 <dialog id="pickDlg">
 <h1>Choose team</h1><input id="pq" placeholder="Type to search or add a team…" style="margin-top:8px">
 <div class="bar" id="pchips" style="margin-top:8px"></div><div id="pwrap"><div id="plist"></div><div id="pclubs"></div></div>
@@ -138,6 +161,7 @@ a{color:var(--cyan)} @media(max-width:520px){.g2{grid-template-columns:1fr}}
 </dialog>
 <div id="msg" popover="manual"></div>
 
+<script src="/overlay.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -200,7 +224,7 @@ function dayLabel(iso){ const d = new Date(iso), n = new Date(); if (d.toDateStr
 const row = m => { const cur = m.sources[0] ? m.sources[0].url : '';
   return '<div class="mrow" data-id="' + m.id + '"><div class="mt">' + badge(m.homeLogo) + '<b>' + esc(m.home) + '</b><i>vs</i><b>' + esc(m.away) + '</b>' + badge(m.awayLogo) + '</div>' +
   '<div class="meta">' + (m.pinned ? '📌 ' : '') + new Date(m.kickoff).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) + ' · ' + esc(m.league) + ' · <span class="tag ' + (m.status === 'live' ? 'live' : '') + '">' + m.status.toUpperCase() + '</span>' + (cur ? '' : ' · <span style="color:#ffc857">no link</span>') + expiryNote(cur) + '</div>' +
-  '<div class="mact">' + (m.status === 'upcoming' ? '<button class="live" data-a="live">● Go live</button>' : '') + (m.status === 'live' ? '<button data-a="finish">Finish</button>' : '') + '<button data-a="link">🔗 Link</button>' +
+  '<div class="mact">' + (m.status === 'upcoming' ? '<button class="live" data-a="live">● Go live</button>' : '') + (m.status === 'live' ? '<button data-a="finish">Finish</button>' : '') + '<button data-a="link">🔗 Link</button><button data-a="layout">🎨 Screen</button>' +
   '<details class="more"><summary>⋯</summary><div class="menu"><button data-a="edit">Edit</button><button data-a="pin">' + (m.pinned ? 'Unpin' : 'Pin') + '</button><button data-a="dup">Duplicate</button><button class="red" data-a="del">Delete</button></div></details></div></div>';
 };
 function renderMatches(){
@@ -225,6 +249,7 @@ $('matches').addEventListener('click', e => {
     case 'live': return put(m, { status: 'live' });
     case 'finish': return put(m, { status: 'finished' });
     case 'pin': return put(m, { pinned: !m.pinned });
+    case 'layout': return openLayout(m);
     case 'edit': return openMatch(m);
     case 'dup': return openMatch({ ...m, id: '' });
     case 'link': { linkId = m.id; const cur = m.sources[0] ? m.sources[0].url : ''; $('linkIn').value = cur; $('linkInfo').innerHTML = esc(m.home) + ' vs ' + esc(m.away) + expiryNote(cur); return $('linkDlg').showModal(); }
@@ -253,7 +278,7 @@ function buildCom(list){
 }
 function showTeams(){ for (const [id, k] of [['pickHome','home'],['pickAway','away']]) $(id).innerHTML = F[k] ? badge(F[k].logo) + '<span>' + esc(F[k].name) + '</span>' : '<span style="color:var(--muted)">Choose team…</span>'; }
 function openMatch(m){
-  F = { id: m && m.id || '', home: m ? { id: m.homeId || '', name: m.home, logo: m.homeLogo } : null, away: m ? { id: m.awayId || '', name: m.away, logo: m.awayLogo } : null };
+  F = { overlay: m ? m.overlay : undefined, id: m && m.id || '', home: m ? { id: m.homeId || '', name: m.home, logo: m.homeLogo } : null, away: m ? { id: m.awayId || '', name: m.away, logo: m.awayLogo } : null };
   $('league').value = m ? m.league : lastLeague; $('leagueLogo').value = m ? (m.leagueLogo || '') : lastLeagueLogo; $('kick').value = toLocalInput(m ? m.kickoff : new Date(Date.now() + 36e5).toISOString());
   $('status').value = m ? m.status : 'upcoming'; $('pinned').checked = m ? m.pinned : true;
   buildSrc(m ? m.sources : []); $('srcDet').open = !!(m && m.sources.length);
@@ -266,18 +291,131 @@ async function saveMatch(another){
   if (!F.home || !F.away) return toast('Choose both teams', true);
   if (F.home.name === F.away.name) return toast('Pick two different teams', true);
   const types = [...document.querySelectorAll('.stype')], urls = [...document.querySelectorAll('.surl')], labels = [...document.querySelectorAll('.slabel')];
-  const d = { home: F.home.name, homeId: F.home.id, homeLogo: F.home.logo, away: F.away.name, awayId: F.away.id, awayLogo: F.away.logo, league: $('league').value, leagueLogo: $('leagueLogo').value.trim(), bg: bgSel,
+  const d = { home: F.home.name, homeId: F.home.id, homeLogo: F.home.logo, away: F.away.name, awayId: F.away.id, awayLogo: F.away.logo, league: $('league').value, leagueLogo: $('leagueLogo').value.trim(), bg: bgSel, overlay: F.overlay,
     kickoff: $('kick').value ? new Date($('kick').value).toISOString() : new Date().toISOString(), status: $('status').value, pinned: $('pinned').checked,
     commentary: [...document.querySelectorAll('#coms .srow')].map(r => ({ label: r.querySelector('.clabel').value, url: r.querySelector('.curl').value.trim() })).filter(c => c.url),
     sources: urls.map((u,i) => ({ type: types[i].value, url: u.value.trim(), label: labels[i].value })).filter(s => s.url) };
   try {
     F.id ? await api('PUT', '/api/admin/matches/' + F.id, d) : await api('POST', '/api/admin/matches', d);
     lastLeague = d.league || lastLeague; lastLeagueLogo = d.leagueLogo; toast('Saved ✔'); await load();
-    if (another) { F.home = F.away = null; const k = new Date($('kick').value); k.setHours(k.getHours() + 2); $('kick').value = toLocalInput(k.toISOString()); buildSrc([]); buildCom([]); showTeams(); }
+    if (another) { F.home = F.away = null; F.overlay = undefined; const k = new Date($('kick').value); k.setHours(k.getHours() + 2); $('kick').value = toLocalInput(k.toISOString()); buildSrc([]); buildCom([]); showTeams(); }
     else $('matchDlg').close();
   } catch (e) { toast(e.message, true); }
 }
 $('saveBtn').onclick = () => saveMatch(false); $('anotherBtn').onclick = () => saveMatch(true);
+
+
+/* ---------- screen layout designer (liquid glass + logos over the video) ---------- */
+const LY = { m: null, ov: null, sel: '', n: 0 };
+const lyP = () => LY.ov.panels.find(p => p.id === LY.sel);
+const lyNew = (type, extra) => {
+  const id = 'p' + Date.now().toString(36) + (LY.n++);
+  return { ...(type === 'logo'
+    ? { type, x: 4, y: 4, w: 14, h: 14, opacity: 100, src: '' }
+    : { type: 'glass', x: 0, y: 90, w: 100, h: 10, color: '#ffffff', tint: 0, blur: 8, opacity: 100, radius: 10, shine: 70 }), ...extra, id };
+};
+function openLayout(m) {
+  LY.m = m; LY.ov = Overlay.clone(m.overlay && m.overlay.panels ? m.overlay : Overlay.DEFAULT);
+  LY.sel = LY.ov.panels[0] ? LY.ov.panels[0].id : '';
+  $('lyInfo').textContent = m.home + ' vs ' + m.away + ' – what viewers see over this match\'s video';
+  $('lyAll').checked = false; lyDraw(); $('lyDlg').showModal();
+}
+function lyDraw() {                   // full redraw: preview, chips, controls
+  lyView(); lyChips(); lyControls();
+}
+function lyView() {                   // preview + selection handles only (keeps the sliders alive while dragging)
+  Overlay.render($('lyOv'), LY.ov, { edit: true });
+  const p = lyP();
+  for (const el of $('lyOv').children) el.classList.toggle('sel', el.dataset.pid === LY.sel);
+  $('hN').hidden = $('hSE').hidden = !p;
+  if (p) {
+    $('hN').style.left = 'calc(' + (p.x + p.w / 2) + '% - 22px)'; $('hN').style.top = 'calc(' + p.y + '% + 4px)';
+    $('hSE').style.left = 'calc(' + (p.x + p.w) + '% - 26px)'; $('hSE').style.top = 'calc(' + (p.y + p.h) + '% - 26px)';
+  }
+  lySync();
+}
+function lyChips() {
+  let g = 0, l = 0;
+  $('lyChips').innerHTML = LY.ov.panels.map(p => '<button class="lyChip' + (p.id === LY.sel ? ' on' : '') + '" data-id="' + p.id + '">' + (p.type === 'logo' ? '🖼 Logo ' + (++l) : '💧 Glass ' + (++g)) + '</button>').join('') || '<span class="meta">Nothing on the screen yet – add glass or a logo.</span>';
+}
+const lySl = (k, label, min, max, step) => '<div><label>' + label + ' <b data-v="' + k + '"></b></label><input type="range" data-k="' + k + '" min="' + min + '" max="' + max + '" step="' + step + '"></div>';
+function lyControls() {
+  const p = lyP(), box = $('lyCtl');
+  if (!p) { box.innerHTML = ''; return; }
+  let h = '<h2>' + (p.type === 'logo' ? 'Logo' : 'Liquid glass') + '</h2><div class="row2">' +
+    lySl('x', 'Left', 0, 100, 0.5) + lySl('y', 'Top', 0, 100, 0.5) + lySl('w', 'Width', 2, 100, 0.5) + lySl('h', 'Height (stretch up / down)', 2, 100, 0.5) + '</div>';
+  if (p.type === 'glass') {
+    h += '<div class="row2"><div><label>Colour tint</label><input type="color" data-k="color"></div>' + lySl('tint', 'Tint strength', 0, 100, 1) + '</div>' +
+      '<div class="row2">' + lySl('opacity', 'Visible (lower = more see-through)', 0, 100, 1) + lySl('blur', 'Blur', 0, 30, 1) + lySl('radius', 'Rounded corners', 0, 50, 1) + lySl('shine', 'Shine / liquid glow', 0, 100, 1) + '</div>' +
+      '<div class="bar" style="margin-top:8px">' + ['#ffffff', '#000000', '#0a1f44', '#8b0000', '#006400', '#ff7a1a'].map(c => '<button data-sw="' + c + '" style="background:' + c + ';width:34px;height:28px;border:1px solid #fff5"></button>').join('') + '</div>';
+  } else {
+    h += '<label>Logo picture link</label><input data-k="src" placeholder="https://…/logo.png">' +
+      '<div class="bar" style="margin-top:6px">' + [['siteLogo', S.siteLogo, 'My logo'], ['l', LY.m.leagueLogo, 'Competition'], ['h', LY.m.homeLogo, LY.m.home], ['a', LY.m.awayLogo, LY.m.away]].filter(x => x[1]).map(x => '<button data-use="' + esc(x[1]) + '">' + esc(x[2]) + '</button>').join('') + '</div>' +
+      '<div class="row2">' + lySl('opacity', 'Visible', 0, 100, 1) + '</div>';
+  }
+  box.innerHTML = h; lySync();
+}
+function lySync() {
+  const p = lyP(); if (!p) return;
+  for (const i of $('lyCtl').querySelectorAll('[data-k]')) { const v = p[i.dataset.k]; if (document.activeElement !== i || i.type === 'range') i.value = v == null ? '' : v;
+    const o = $('lyCtl').querySelector('[data-v="' + i.dataset.k + '"]'); if (o) o.textContent = i.value; }
+}
+$('lyCtl').addEventListener('input', e => {
+  const i = e.target.closest('[data-k]'), p = lyP(); if (!i || !p) return;
+  const k = i.dataset.k; p[k] = (i.type === 'range') ? +i.value : i.value;
+  if (k === 'x') p.w = Math.min(p.w, 100 - p.x); if (k === 'y') p.h = Math.min(p.h, 100 - p.y);
+  if (k === 'w') p.x = Math.min(p.x, 100 - p.w); if (k === 'h') p.y = Math.min(p.y, 100 - p.h);
+  lyView();
+});
+$('lyCtl').addEventListener('click', e => {
+  const b = e.target.closest('button'), p = lyP(); if (!b || !p) return;
+  if (b.dataset.sw) { p.color = b.dataset.sw; if (!p.tint) p.tint = 45; lyView(); lyControls(); }
+  if (b.dataset.use) { p.src = b.dataset.use; lyView(); lyControls(); }
+});
+$('lyChips').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) { LY.sel = b.dataset.id; lyDraw(); } });
+const lyAdd = (type, extra) => {
+  if (LY.ov.panels.length >= 8) return toast('Up to 8 items per match', true);
+  const p = lyNew(type, extra); LY.ov.panels.push(p); LY.sel = p.id; lyDraw();
+};
+$('addGlass').onclick = () => lyAdd('glass', { y: 40, h: 14, tint: 25 });
+$('addLogo').onclick = () => lyAdd('logo', { src: S.siteLogo || '' });
+$('lyDup').onclick = () => { const p = lyP(); if (p) lyAdd(p.type, { ...p, id: undefined, x: Math.min(p.x + 3, 100 - p.w), y: Math.min(p.y + 3, 100 - p.h) }); };
+$('lyDel').onclick = () => { LY.ov.panels = LY.ov.panels.filter(p => p.id !== LY.sel); LY.sel = LY.ov.panels.length ? LY.ov.panels[LY.ov.panels.length - 1].id : ''; lyDraw(); };
+$('lyClose').onclick = () => $('lyDlg').close();
+
+/* drag to move, drag the handles to stretch */
+let drag = null;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+$('lyStage').addEventListener('pointerdown', e => {
+  const st = $('lyStage'); let mode = '', p;
+  if (e.target.id === 'hN') mode = 'n'; else if (e.target.id === 'hSE') mode = 'se';
+  else { const el = e.target.closest('.ovp'); if (el) { if (el.dataset.pid !== LY.sel) { LY.sel = el.dataset.pid; lyChips(); lyControls(); } mode = 'move'; } }
+  p = lyP(); if (!mode || !p) return;
+  e.preventDefault(); st.setPointerCapture(e.pointerId);
+  const r = st.getBoundingClientRect(); drag = { mode, sx: e.clientX, sy: e.clientY, W: r.width, H: r.height, o: { ...p } }; lyView();
+});
+$('lyStage').addEventListener('pointermove', e => {
+  if (!drag) return; const p = lyP(); if (!p) return;
+  const dx = (e.clientX - drag.sx) / drag.W * 100, dy = (e.clientY - drag.sy) / drag.H * 100, o = drag.o, r1 = v => Math.round(v * 10) / 10;
+  if (drag.mode === 'move') { p.x = r1(clamp(o.x + dx, 0, 100 - o.w)); p.y = r1(clamp(o.y + dy, 0, 100 - o.h)); }
+  else if (drag.mode === 'se') { p.w = r1(clamp(o.w + dx, 2, 100 - o.x)); p.h = r1(clamp(o.h + dy, 2, 100 - o.y)); }
+  else { const ny = clamp(o.y + dy, 0, o.y + o.h - 2); p.y = r1(ny); p.h = r1(o.h + (o.y - ny)); }   // top handle: bottom edge stays put
+  lyView();
+});
+['pointerup', 'pointercancel'].forEach(ev => $('lyStage').addEventListener(ev, () => { drag = null; }));
+
+$('lySave').onclick = async () => {
+  try {
+    const ov = Overlay.clone(LY.ov), ids = [LY.m.id];
+    if ($('lyAll').checked) S.matches.forEach(x => { if (x.id !== LY.m.id && x.status !== 'finished') ids.push(x.id); });
+    for (const id of ids) { const x = S.matches.find(y => y.id === id); await api('PUT', '/api/admin/matches/' + id, { ...x, overlay: ov }); }
+    toast(ids.length > 1 ? 'Saved on ' + ids.length + ' matches ✔' : 'Saved ✔ – viewers update within seconds'); $('lyDlg').close(); load();
+  } catch (e) { toast(e.message, true); }
+};
+$('lyReset').onclick = async () => {
+  if (!confirm('Go back to the default slim glass strip for this match?')) return;
+  try { await api('PUT', '/api/admin/matches/' + LY.m.id, { ...LY.m, overlay: null }); toast('Reset ✔'); $('lyDlg').close(); load(); } catch (e) { toast(e.message, true); }
+};
 
 /* ---------- team picker ---------- */
 function openPick(side){ pickSide = side; $('pq').value = ''; renderPick(); $('pickDlg').showModal(); }
