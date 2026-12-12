@@ -1,48 +1,619 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<title>Rock Videos</title>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#05070c">
-<meta name="description" content="Live and upcoming matches. Tap a fixture to watch.">
-<link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/common.css">
+<title>Admin – Village League TV</title>
+<style>
+:root{--bg:#0b0e14;--card:#151922;--green:#00ff87;--cyan:#02efe6;--red:#ff3366;--text:#fff;--muted:#8e9aaf;--border:#232a3b}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Tahoma,Verdana,sans-serif}
+body{background:var(--bg);color:var(--text);padding:14px}
+.wrap{max-width:820px;margin:0 auto}
+h1{font-size:1.2rem;color:var(--green)} h2{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--cyan);margin:16px 0 6px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.box{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+label{display:block;font-size:.72rem;color:var(--muted);margin:8px 0 3px}
+input,select{width:100%;background:#0d1017;color:#fff;border:1px solid var(--border);border-radius:8px;padding:9px 10px;font-size:.9rem}
+button{background:#232a3b;color:#fff;border:0;border-radius:8px;padding:8px 11px;font-size:.8rem;cursor:pointer}
+button.pri{background:var(--green);color:#04130b;font-weight:700} button.red{background:var(--red)} button.live{background:#ff336633;color:#ff7a96}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px} .tabs button{white-space:nowrap} .tabs button.on{background:var(--cyan);color:#04130b;font-weight:700}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px} .bar input{flex:1;min-width:120px}
+.chip.on{background:var(--green);color:#04130b;font-weight:700}
+.mrow{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:6px}
+.mt{display:flex;align-items:center;gap:6px;flex-wrap:wrap} .mt i{color:var(--muted);font-size:.75rem}
+.bd{width:22px;height:22px;object-fit:contain;border-radius:50%;background:#0d1017;display:inline-flex;align-items:center;justify-content:center;font-size:12px;flex:none}
+.meta{font-size:.74rem;color:var(--muted);margin-top:3px}
+.mact{display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}
+.tag{font-size:.65rem;font-weight:800;padding:2px 7px;border-radius:6px;background:#232a3b} .tag.live{background:var(--red)}
+details.more{position:relative;margin-left:auto} details.more summary{list-style:none;background:#232a3b;border-radius:8px;padding:8px 12px;cursor:pointer}
+.menu{position:absolute;right:0;top:100%;z-index:5;background:#1b2130;border:1px solid var(--border);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:4px;min-width:130px;margin-top:4px}
+details.fin summary{cursor:pointer;color:var(--muted);font-size:.8rem;margin:10px 0;list-style:none}
+dialog{background:var(--card);color:#fff;border:1px solid var(--border);border-radius:14px;padding:16px;width:min(560px,94vw);max-height:90vh;margin:auto}
+dialog::backdrop{background:#000b}
+.pick{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:10px;background:#0d1017;border:1px solid var(--border)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px} .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.item{display:flex;align-items:center;gap:8px;padding:9px;border-radius:8px;cursor:pointer} .item:hover{background:#232a3b}
+#pwrap{max-height:50vh;overflow:auto;margin-top:8px} .item small{color:var(--muted);margin-left:auto;font-size:.65rem}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:10px;max-height:55vh;overflow:auto}
+.bc{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:10px;background:#0d1017;cursor:pointer;font-size:.68rem;text-align:center} .bc:hover{background:#232a3b} .bc img{width:44px;height:44px;object-fit:contain}
+.srow{display:grid;grid-template-columns:100px 1fr;gap:6px;margin-top:6px} .srow input:last-child{grid-column:1/-1}
+.trow{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--card);border:1px solid var(--border);border-radius:10px;margin-bottom:5px} .trow b{flex:1}
+.chk{display:flex;align-items:center;gap:8px;margin-top:10px} .chk input{width:auto}
+#msg{position:fixed;inset:auto auto 16px 50%;transform:translateX(-50%);margin:0;border:0;background:var(--green);color:#04130b;padding:9px 16px;border-radius:10px;font-weight:700} #msg.err{background:var(--red);color:#fff}
+a{color:var(--cyan)} @media(max-width:520px){.g2{grid-template-columns:1fr}}
+.bgl{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px}
+.bgl img{width:96px;height:54px;object-fit:cover;border-radius:6px;background:#0d1017;flex:none}
+.bgl b{flex:1;font-size:.9rem}
+.bt{display:block;cursor:pointer;padding:6px;border-radius:10px;background:#0d1017}.bt:hover{background:#232a3b}.bt.on{outline:2px solid var(--green)}
+
+.lyStage{position:relative;width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;background:#0b3d1e}
+.lyVid{position:absolute;inset:0;transform-origin:0 0;background:repeating-linear-gradient(90deg,#17702f 0 12.5%,#115a29 12.5% 25%);color:#fff;font:700 clamp(9px,2.4vw,15px) sans-serif;transition:transform .15s}
+.lyVid::before{content:'';position:absolute;left:50%;top:50%;width:26%;aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid #fff8;border-radius:50%}
+.lyVid span{position:absolute;background:#000a;padding:.25em .7em;border-radius:4px;white-space:nowrap}
+.lyVid .sc{left:2%;top:3%} .lyVid .tk{left:0;right:0;bottom:0;border-radius:0;text-align:center;padding:.5em;background:#000c;letter-spacing:.06em}
+.lyVid .lb{left:0;top:42%;background:#b22} .lyVid .rb{right:0;top:42%;background:#26b}
+.ovl.edit .ovp{pointer-events:auto;touch-action:none;cursor:move}
+.lyStage.cropmode .ovl.edit .ovp{pointer-events:none}
+.ovp.sel{outline:2px solid #02efe6;outline-offset:-2px}
+.lyH{position:absolute;z-index:6;background:#fff;border:2px solid #02efe6;border-radius:8px;touch-action:none;box-shadow:0 1px 6px #0008}
+.lyH.se{width:30px;height:30px;cursor:nwse-resize} .lyH.n{width:56px;height:22px;cursor:ns-resize}
+.lyCrop{position:absolute;inset:0;z-index:5;pointer-events:none}
+.lyCrop .sh{position:absolute;background:#000b;border:0 dashed #ffd24a}
+.lyCrop .hd{position:absolute;background:#ffd24a;border-radius:8px;pointer-events:auto;touch-action:none;box-shadow:0 1px 6px #000a}
+.lyCrop .hd[data-e=t],.lyCrop .hd[data-e=b]{left:38%;width:24%;height:22px;margin-top:-11px;cursor:ns-resize}
+.lyCrop .hd[data-e=l],.lyCrop .hd[data-e=r]{top:38%;height:24%;width:22px;margin-left:-11px;cursor:ew-resize}
+.seg{display:flex;gap:4px;margin-top:8px} .seg button{flex:1;padding:11px 6px;background:#232a3b} .seg button.on{background:var(--cyan);color:#04130b;font-weight:700}
+.lyChip{background:#232a3b} .lyChip.on{background:var(--cyan);color:#04130b;font-weight:700}
+.lyCtl .row2{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px} .lyCtl label b{color:#fff;float:right}
+.lyCtl input[type=color]{height:40px;padding:2px} .lyCtl input[type=range]{padding:0;height:34px;accent-color:var(--cyan)}
+.lyTop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px} .lyTop b{color:var(--green)}
+#lyDlg button{min-height:40px}
+#lyDlg .lyLeft{position:sticky;top:-16px;z-index:8;background:var(--card);padding:8px 0 6px;margin-top:-8px}
+.lyBar{position:sticky;bottom:-16px;background:var(--card);padding:10px 0 4px;z-index:8}
+.lyTip{display:none;text-align:center}
+@media (orientation:portrait) and (max-width:700px){.lyTip{display:block}}
+@media (max-width:700px),(max-height:560px){#lyDlg{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0;padding:10px 12px 14px;border:0}}
+@media (orientation:landscape) and (max-height:560px){
+  #lyDlg{overflow:hidden;padding:8px 10px}
+  .lyMain{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(250px,1fr);gap:12px;height:calc(100dvh - 16px)}
+  #lyDlg .lyLeft{position:static;margin:0;padding:0;align-self:start}
+  .lyRight{overflow:auto;height:100%;padding-right:4px}
+  .lyBar{bottom:0}
+}
+</style>
 </head>
 <body>
-<header class="hero">
-  <div id="mark"><span class="site-mark" aria-hidden="true">R</span></div>
-  <div class="hero-text"><div class="brand" id="brand">Rock Videos</div><div class="sub">Live &amp; upcoming matches · tap a fixture to watch</div></div>
-</header>
-<div class="stats" id="stats"></div>
-<main id="app"><div class="empty">Loading…</div></main>
+<div class="wrap">
+<div id="login" class="box" style="max-width:340px;margin:60px auto"><h1>Admin login</h1>
+<label>Password</label><input type="password" id="pw" autofocus autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="current-password"><div class="acts"><button class="pri" id="loginBtn">Log in</button></div></div>
 
-<script src="/common.js"></script>
+<div id="app" hidden>
+<div class="top"><h1>⚽ Dashboard</h1><span><a href="/" target="_blank">viewer ↗</a> &nbsp;<button id="logoutBtn">Log out</button></span></div>
+<div class="tabs"><button data-tab="matches" class="on">Matches</button><button data-tab="teams">Teams</button><button data-tab="set">Settings</button></div>
+
+<section id="t-matches">
+<div class="bar"><button class="pri" id="newMatch">＋ New match</button><button id="lyAllBtn">🎨 Screen layout (all matches)</button><button id="syncNow">🔄 Update fixtures</button><input id="q" placeholder="Search matches…"></div>
+<div class="bar"><button class="chip on" data-f="all">All</button><button class="chip" data-f="live">Live</button><button class="chip" data-f="today">Today</button></div>
+<div id="matches"></div>
+</section>
+
+<section id="t-teams" hidden>
+<div class="bar"><button class="pri" id="newTeam">＋ Add team</button><input id="tq" placeholder="Search teams…"></div>
+<div id="teams"></div>
+</section>
+
+
+<section id="t-set" hidden>
+<div class="box">
+<label>Site name (shown in orange at the top of the home page)</label><input id="sname">
+<label>Site logo link (optional – shown in the header; a wide or square picture with a clear background)</label><input id="slogo" placeholder="https://…/logo.png">
+<label>League name</label><input id="lname">
+<div class="acts"><button class="pri" id="saveName">Save settings</button></div>
+</div>
+<h2>Automatic fixtures</h2>
+<div class="box" id="syncBox">
+<div class="meta" id="syncInfo">Loading…</div>
+<div class="chk"><input type="checkbox" id="syncOn"><label for="syncOn" style="margin:0;color:#fff;font-size:.9rem">Update fixtures automatically (every 6 hours) - shows each team's next match only</label></div>
+<label>Competitions</label><div class="bar" id="syncComps"></div>
+<div class="acts"><button class="pri" id="syncSave">Save</button><button id="syncRun">🔄 Update now</button></div>
+</div>
+<h2>Card backgrounds</h2>
+<div class="box">
+<div class="meta">Pictures that sit behind match cards. Pick one per match in the match form. Use wide pictures (at least 1200 px across) so they stay sharp on TVs. Up to 20.</div>
+<div id="bgList" style="margin-top:8px"></div>
+<label>New background name</label><input id="bgName" placeholder="e.g. Derby night">
+<label>Picture link</label><input id="bgUrl" placeholder="https://…/picture.jpg">
+<div class="acts"><button class="pri" id="bgAdd">+ Add background</button></div>
+</div>
+</section>
+</div>
+</div>
+
+<dialog id="bgDlg">
+<h1>Card background</h1><div class="meta">The picture behind this match's card on the home page.</div>
+<div class="bgrid" id="bgGrid"></div>
+<div class="acts"><button id="cancelBg">Close</button></div>
+</dialog>
+
+<dialog id="matchDlg">
+<h1 id="mTitle">New match</h1>
+<div class="g2"><div><label>Home team</label><button class="pick" id="pickHome"></button></div><div><label>Away team</label><button class="pick" id="pickAway"></button></div></div>
+<div class="g2"><div><label>Competition</label><input id="league"></div><div><label>Kick-off</label><input type="datetime-local" id="kick"></div></div>
+<label>Competition badge link (optional)</label><input id="leagueLogo" placeholder="https://…/league.png">
+<div class="g2"><div><label>Status</label><select id="status"><option value="upcoming">Upcoming</option><option value="live">Live</option><option value="finished">Finished</option></select></div><div><label>Card background</label><button class="pick" id="pickBg"></button></div></div>
+<details id="srcDet" style="margin-top:10px"><summary style="cursor:pointer;color:var(--cyan);font-size:.85rem">Stream links (optional)</summary><div id="srcs"></div></details>
+<details id="comDet" style="margin-top:10px"><summary style="cursor:pointer;color:var(--cyan);font-size:.85rem">Commentary links for this match (optional)</summary><div id="coms"></div><div class="meta">Use the station's online stream (.mp3 / .aac / .m3u8). Viewers pick it from the 🎙 menu on this match.</div></details>
+<div class="chk"><input type="checkbox" id="pinned"><label for="pinned" style="margin:0;color:#fff;font-size:.9rem">📌 Pin to the top</label></div>
+<div class="acts"><button class="pri" id="saveBtn">Save</button><button id="anotherBtn">Save &amp; add another</button><button id="cancelM">Cancel</button></div>
+</dialog>
+
+<dialog id="lyDlg">
+<div class="lyMain">
+<div class="lyLeft">
+<div class="lyTop"><b>🎨 Screen layout</b><button id="lyClose">✕ Close</button></div>
+<div class="lyStage" id="lyStage">
+<div class="lyVid" id="lyVid"><span class="sc">VIL 1 - 0 RVS · 63:12</span><span class="lb">LEFT</span><span class="rb">RIGHT</span><span class="tk">▮ SCORE / TICKER BURNED INTO THE STREAM ▮</span></div>
+<div class="ovl edit" id="lyOv"></div>
+<div class="lyCrop" id="lyCrop" hidden><div class="sh" data-s="t"></div><div class="sh" data-s="b"></div><div class="sh" data-s="l"></div><div class="sh" data-s="r"></div><div class="hd" data-e="t"></div><div class="hd" data-e="b"></div><div class="hd" data-e="l"></div><div class="hd" data-e="r"></div></div>
+<div class="lyH n" id="hN" hidden></div><div class="lyH se" id="hSE" hidden></div>
+</div>
+<div class="meta lyTip">📱 Turn your phone sideways for a bigger screen</div>
+</div>
+<div class="lyRight">
+<div class="seg" id="lyScope"><button data-s="all">All matches</button><button data-s="match" id="scMatch">This match only</button></div>
+<div class="meta" id="lyInfo"></div>
+<div class="seg" id="lyTabs"><button data-t="panels" class="on">💧 Glass &amp; logos</button><button data-t="crop">✂ Crop</button></div>
+<div id="lyPanelsUI">
+<div class="bar" id="lyChips" style="margin-top:8px"></div>
+<div class="bar"><button class="pri" id="addGlass">＋ Liquid glass</button><button class="pri" id="addLogo">＋ Logo</button><button id="lyDup">Duplicate</button><button class="red" id="lyDel">Delete</button></div>
+<div class="lyCtl" id="lyCtl"></div>
+</div>
+<div id="lyCropUIp" class="lyCtl" hidden>
+<div class="meta" style="margin-top:8px">Drag the yellow bars on the picture, or use the sliders. Whatever you cut off is <b>not shown</b> and the rest fills the screen. Works on live streams.</div>
+<div class="row2" id="lyCropSl"></div>
+<div class="chk"><input type="checkbox" id="lyStretch"><label for="lyStretch" style="margin:0;color:#fff;font-size:.85rem">Stretch to fill (can distort the picture)</label></div>
+<div class="acts"><button id="lyCropReset">Reset crop</button></div>
+</div>
+<div class="chk" id="lyClrWrap"><input type="checkbox" id="lyClr"><label for="lyClr" style="margin:0;color:#fff;font-size:.85rem">Also replace layouts set on single matches</label></div>
+<div class="acts lyBar"><button class="pri" id="lySave">Save</button><button id="lyReset">Reset</button></div>
+</div>
+</div>
+</dialog>
+
+<dialog id="pickDlg">
+<h1>Choose team</h1><input id="pq" placeholder="Type to search or add a team…" style="margin-top:8px">
+<div class="bar" id="pchips" style="margin-top:8px"></div><div id="pwrap"><div id="plist"></div><div id="pclubs"></div></div>
+<div id="padd" class="box" style="display:none;margin-top:8px"><b>＋ Add new team “<span id="pnew"></span>”</b>
+<label>Badge link (optional)</label><input id="plogo" placeholder="https://…/badge.png"><div class="acts"><button class="pri" id="padBtn">Add &amp; select</button><button id="pBadge">🛡 Club badges</button></div></div>
+<div class="acts"><button id="cancelP">Close</button></div>
+</dialog>
+
+<dialog id="badgeDlg">
+<h1>Club badges</h1><input id="bq" placeholder="Search clubs…" style="margin-top:8px">
+<div class="bar" id="bchips" style="margin-top:8px"></div><div class="bgrid" id="bgrid"></div><div class="acts"><button id="cancelB">Close</button></div>
+</dialog>
+
+<dialog id="teamDlg">
+<h1 id="tTitle">Add team</h1><label>Team name</label><input id="tName"><label>Badge link (optional)</label><input id="tLogo" placeholder="https://…/badge.png"><button id="tBadge" style="margin-top:6px">🛡 Choose from club badges</button>
+<div class="mt" style="margin-top:10px" id="tPrev"></div>
+<div class="acts"><button class="pri" id="tSave">Save</button><button id="cancelT">Cancel</button></div>
+</dialog>
+
+<dialog id="linkDlg">
+<h1>Stream link</h1><div class="meta" id="linkInfo"></div>
+<input id="linkIn" placeholder="Paste NEW stream link (viewers switch automatically)" style="margin-top:8px">
+<div class="acts"><button class="pri" id="linkSave">Update link</button><button id="cancelL">Cancel</button></div>
+</dialog>
+<div id="msg" popover="manual"></div>
+
+<script src="/overlay.js"></script>
 <script>
-let S = null, shownRev = -1, shownMinute = -1;
-function draw() {
-  const name = S.siteName || 'Rock Videos';
-  $('brand').textContent = name;
-  document.title = name;
-  $('mark').innerHTML = siteMark(S);
-  const list = visibleMatches(S);
-  const live = list.filter(m => m.status === 'live').length;
-  $('stats').innerHTML = list.length
-    ? (live ? `<span class="stat"><b style="color:var(--live)">● ${live}</b> live now</span>` : '') +
-      `<span class="stat"><b>${list.length - live}</b> upcoming</span>`
-    : '';
-  $('app').innerHTML = list.length ? leagueCards(list) : '<div class="empty">No matches right now. Check back soon.</div>';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let token = localStorage.getItem('vltv_token') || '', S = { matches:[], teams:[], commentary:[], leagueName:'' }, F = null, pickSide = '', filter = 'all', linkId = '', teamId = '', lastLeague = 'Village League', lastLeagueLogo = '';
+const byName = (a,b) => a.name.localeCompare(b.name);
+const badge = u => u ? '<img class="bd" src="' + esc(u) + '" onerror="this.style.visibility=\'hidden\'">' : '<span class="bd">⚽</span>';
+
+function toast(t, err){ const m = $('msg'); m.textContent = t; m.className = err ? 'err' : ''; try { m.showPopover(); } catch {} clearTimeout(toast.t); toast.t = setTimeout(() => { try { m.hidePopover(); } catch {} }, 2500); }
+async function api(method, url, body){
+  const r = await fetch(url, { method, headers: { 'Content-Type':'application/json', 'x-token': token }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && url !== '/api/login') { logout(); throw new Error('Please log in again'); }
+  if (!r.ok) throw new Error(j.error || (r.status === 404 || r.status === 405 ? 'No server found here (HTTP ' + r.status + ') – this host is not running server.js' : 'Server error ' + r.status));
+  return j;
 }
-async function refresh() {
+function logout(){ token = ''; localStorage.removeItem('vltv_token'); $('app').hidden = true; $('login').style.display = 'block'; }
+$('logoutBtn').onclick = logout;
+$('loginBtn').onclick = async () => { try { const j = await api('POST', '/api/login', { password: $('pw').value.trim() }); token = j.token; localStorage.setItem('vltv_token', token); start(); } catch (e) { toast(e.message, true); } };
+$('pw').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginBtn').click(); });
+async function load(){ S = await (await fetch('/api/state', {cache:'no-store'})).json(); S.teams = S.teams || []; renderAll(); }
+
+/* ---------- automatic fixtures ---------- */
+let SY = null, selComps = new Set();
+async function loadSync(){
+  try { SY = await api('GET', '/api/admin/sync'); } catch (e) { return; }
+  const last = SY.last ? 'Last update: ' + new Date(SY.last.at).toLocaleString() + ' · ' + SY.last.added + ' added, ' + SY.last.updated + ' changed, ' + (SY.last.removed || 0) + ' removed' + (SY.last.errors && SY.last.errors.length ? ' · ⚠ ' + esc(SY.last.errors.join('; ')) : '') : 'Not updated yet.';
+  $('syncInfo').innerHTML = SY.keySet ? '✅ Connected to football-data.org. ' + last : '⚠ No API key on the server. Set <b>FOOTBALL_DATA_API_KEY</b> (free key from football-data.org) in your host settings, then restart.';
+  $('syncOn').checked = !!SY.enabled;
+  selComps = new Set(SY.selected); $('syncComps').innerHTML = Object.entries(SY.comps).map(([k, n]) => '<button class="chip' + (selComps.has(k) ? ' on' : '') + '" data-c="' + k + '">' + esc(n) + '</button>').join('');
+}
+$('syncComps').onclick = e => { const b = e.target.closest('button'); if (!b) return; selComps.has(b.dataset.c) ? selComps.delete(b.dataset.c) : selComps.add(b.dataset.c); b.classList.toggle('on'); };
+$('syncSave').onclick = async () => { try { await api('PUT', '/api/admin/sync', { enabled: $('syncOn').checked, comps: [...selComps] }); toast('Saved ✔'); loadSync(); } catch (e) { toast(e.message, true); } };
+async function runSync(btn){
+  const t = btn.textContent; btn.disabled = true; btn.textContent = 'Updating… (about 30s)';
+  try { const r = await api('POST', '/api/admin/sync/run'); toast(r.errors.length ? 'Done with problems: ' + r.errors[0] : 'Fixtures updated · ' + r.added + ' new, ' + r.updated + ' changed', !!r.errors.length); await load(); loadSync(); }
+  catch (e) { toast(e.message, true); }
+  btn.disabled = false; btn.textContent = t;
+}
+$('syncNow').onclick = () => runSync($('syncNow')); $('syncRun').onclick = () => runSync($('syncRun'));
+async function start(){ $('login').style.display = 'none'; $('app').hidden = false; await load(); loadSync(); }
+document.addEventListener('click', e => document.querySelectorAll('details.more[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
+  ['matches','teams','set'].forEach(t => $('t-' + t).hidden = t !== b.dataset.tab);
+});
+document.querySelectorAll('.chip').forEach(b => b.onclick = () => { filter = b.dataset.f; document.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); renderMatches(); });
+$('q').oninput = renderMatches; $('tq').oninput = renderTeams;
+
+function expiryNote(url){
+  try { const t = new URL(url).searchParams.get('txTime'); if (!t || !/^[0-9a-f]{8}$/i.test(t)) return '';
+    const left = parseInt(t, 16) * 1000 - Date.now();
+    if (left <= 0) return ' · <span style="color:var(--red);font-weight:700">⚠ link EXPIRED</span>';
+    return ' · ⏳ expires in ' + Math.floor(left / 36e5) + 'h ' + Math.floor(left % 36e5 / 6e4) + 'm';
+  } catch { return ''; }
+}
+function toLocalInput(iso){ const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,16); }
+function dayLabel(iso){ const d = new Date(iso), n = new Date(); if (d.toDateString() === n.toDateString()) return 'Today'; if (d.toDateString() === new Date(n.getTime() + 864e5).toDateString()) return 'Tomorrow'; return d.toLocaleDateString([], {weekday:'long', day:'numeric', month:'short'}); }
+
+/* ---------- matches ---------- */
+const row = m => { const cur = m.sources[0] ? m.sources[0].url : '';
+  return '<div class="mrow" data-id="' + m.id + '"><div class="mt">' + badge(m.homeLogo) + '<b>' + esc(m.home) + '</b><i>vs</i><b>' + esc(m.away) + '</b>' + badge(m.awayLogo) + '</div>' +
+  '<div class="meta">' + (m.pinned ? '📌 ' : '') + new Date(m.kickoff).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) + ' · ' + esc(m.league) + ' · <span class="tag ' + (m.status === 'live' ? 'live' : '') + '">' + m.status.toUpperCase() + '</span>' + (cur ? '' : ' · <span style="color:#ffc857">no link</span>') + expiryNote(cur) + '</div>' +
+  '<div class="mact">' + (m.status === 'upcoming' ? '<button class="live" data-a="live">● Go live</button>' : '') + (m.status === 'live' ? '<button data-a="finish">Finish</button>' : '') + '<button data-a="link">🔗 Link</button><button data-a="layout">🎨 Screen</button>' +
+  '<details class="more"><summary>⋯</summary><div class="menu"><button data-a="edit">Edit</button><button data-a="pin">' + (m.pinned ? 'Unpin' : 'Pin') + '</button><button data-a="dup">Duplicate</button><button class="red" data-a="del">Delete</button></div></details></div></div>';
+};
+function renderMatches(){
+  const q = $('q').value.trim().toLowerCase(), today = new Date().toDateString();
+  let ms = S.matches.filter(m => (m.home + ' ' + m.away + ' ' + m.league).toLowerCase().includes(q));
+  const fin = ms.filter(m => m.status === 'finished').sort((a,b) => new Date(b.kickoff) - new Date(a.kickoff));
+  ms = ms.filter(m => m.status !== 'finished');
+  if (filter === 'live') ms = ms.filter(m => m.status === 'live');
+  if (filter === 'today') ms = ms.filter(m => new Date(m.kickoff).toDateString() === today);
+  ms.sort((a,b) => (b.status === 'live') - (a.status === 'live') || new Date(a.kickoff) - new Date(b.kickoff));
+  let h = '', last = '';
+  for (const m of ms) { const g = m.status === 'live' ? '● Live now' : dayLabel(m.kickoff); if (g !== last) { h += '<h2>' + g + '</h2>'; last = g; } h += row(m); }
+  if (!ms.length) h = '<div class="box meta">No matches here.</div>';
+  if (fin.length && filter === 'all') h += '<details class="fin"><summary>▸ Finished (' + fin.length + ')</summary>' + fin.map(row).join('') + '</details>';
+  $('matches').innerHTML = h;
+}
+const put = (m, patch) => api('PUT', '/api/admin/matches/' + m.id, { ...m, ...patch }).then(() => { toast('Saved ✔'); load(); }).catch(e => toast(e.message, true));
+$('matches').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const m = S.matches.find(x => x.id === b.closest('[data-id]').dataset.id); if (!m) return;
+  switch (b.dataset.a) {
+    case 'live': return put(m, { status: 'live' });
+    case 'finish': return put(m, { status: 'finished' });
+    case 'pin': return put(m, { pinned: !m.pinned });
+    case 'layout': return openLayout(m);
+    case 'edit': return openMatch(m);
+    case 'dup': return openMatch({ ...m, id: '' });
+    case 'link': { linkId = m.id; const cur = m.sources[0] ? m.sources[0].url : ''; $('linkIn').value = cur; $('linkInfo').innerHTML = esc(m.home) + ' vs ' + esc(m.away) + expiryNote(cur); return $('linkDlg').showModal(); }
+    case 'del': if (confirm('Delete this match?')) api('DELETE', '/api/admin/matches/' + m.id).then(() => { toast('Deleted'); load(); }).catch(err => toast(err.message, true));
+  }
+});
+$('linkSave').onclick = () => {
+  const m = S.matches.find(x => x.id === linkId), url = $('linkIn').value.trim(); if (!m) return;
+  if (!/^https?:\/\//i.test(url)) return toast('Enter a full link starting with http', true);
+  const type = /\.m3u8(\?|$)/i.test(url) ? 'hls' : (m.sources[0] ? m.sources[0].type : 'hls');
+  put(m, { sources: [{ type, url, label: (m.sources[0] && m.sources[0].label) || 'Main' }, ...m.sources.slice(1)], status: m.status === 'upcoming' ? 'live' : m.status });
+  $('linkDlg').close();
+};
+$('cancelL').onclick = () => $('linkDlg').close();
+
+/* ---------- match form ---------- */
+function buildSrc(list){
+  let h = ''; for (let i = 0; i < 3; i++) { const s = list[i] || {};
+    h += '<div class="srow"><select class="stype"><option value="hls"' + (s.type !== 'embed' ? ' selected' : '') + '>Video (.m3u8)</option><option value="embed"' + (s.type === 'embed' ? ' selected' : '') + '>Embed page</option></select><input class="surl" placeholder="https://…/stream.m3u8" value="' + esc(s.url || '') + '"><input class="slabel" placeholder="Label (optional)" value="' + esc(s.label || '') + '"></div>'; }
+  $('srcs').innerHTML = h;
+}
+function buildCom(list){
+  let h = ''; for (let i = 0; i < 3; i++) { const c = list[i] || {};
+    h += '<div class="srow" style="grid-template-columns:1fr"><input class="clabel" placeholder="Label, e.g. Luganda commentary" value="' + esc(c.label || '') + '"><input class="curl" placeholder="https://…/stream.mp3" value="' + esc(c.url || '') + '"></div>'; }
+  $('coms').innerHTML = h;
+}
+function showTeams(){ for (const [id, k] of [['pickHome','home'],['pickAway','away']]) $(id).innerHTML = F[k] ? badge(F[k].logo) + '<span>' + esc(F[k].name) + '</span>' : '<span style="color:var(--muted)">Choose team…</span>'; }
+function openMatch(m){
+  F = { overlay: m ? m.overlay : undefined, crop: m ? m.crop : undefined, id: m && m.id || '', home: m ? { id: m.homeId || '', name: m.home, logo: m.homeLogo } : null, away: m ? { id: m.awayId || '', name: m.away, logo: m.awayLogo } : null };
+  $('league').value = m ? m.league : lastLeague; $('leagueLogo').value = m ? (m.leagueLogo || '') : lastLeagueLogo; $('kick').value = toLocalInput(m ? m.kickoff : new Date(Date.now() + 36e5).toISOString());
+  $('status').value = m ? m.status : 'upcoming'; $('pinned').checked = m ? m.pinned : true;
+  buildSrc(m ? m.sources : []); $('srcDet').open = !!(m && m.sources.length);
+  buildCom(m ? (m.commentary || []) : []); $('comDet').open = !!(m && m.commentary && m.commentary.length);
+  $('anotherBtn').style.display = F.id ? 'none' : ''; $('mTitle').textContent = F.id ? 'Edit match' : 'New match';
+  showTeams(); bgSel = m ? (m.bg || '') : ''; showBg(); $('matchDlg').showModal();
+}
+$('newMatch').onclick = () => openMatch(); $('cancelM').onclick = () => $('matchDlg').close();
+async function saveMatch(another){
+  if (!F.home || !F.away) return toast('Choose both teams', true);
+  if (F.home.name === F.away.name) return toast('Pick two different teams', true);
+  const types = [...document.querySelectorAll('.stype')], urls = [...document.querySelectorAll('.surl')], labels = [...document.querySelectorAll('.slabel')];
+  const d = { home: F.home.name, homeId: F.home.id, homeLogo: F.home.logo, away: F.away.name, awayId: F.away.id, awayLogo: F.away.logo, league: $('league').value, leagueLogo: $('leagueLogo').value.trim(), bg: bgSel, overlay: F.overlay, crop: F.crop,
+    kickoff: $('kick').value ? new Date($('kick').value).toISOString() : new Date().toISOString(), status: $('status').value, pinned: $('pinned').checked,
+    commentary: [...document.querySelectorAll('#coms .srow')].map(r => ({ label: r.querySelector('.clabel').value, url: r.querySelector('.curl').value.trim() })).filter(c => c.url),
+    sources: urls.map((u,i) => ({ type: types[i].value, url: u.value.trim(), label: labels[i].value })).filter(s => s.url) };
   try {
-    S = await getState();
-    const minute = Math.floor(Date.now() / 60000);
-    if (S.rev !== shownRev || minute !== shownMinute) { shownRev = S.rev; shownMinute = minute; draw(); }
-  } catch { if (!S) $('app').innerHTML = '<div class="empty">Could not load matches. Check your connection.</div>'; }
+    F.id ? await api('PUT', '/api/admin/matches/' + F.id, d) : await api('POST', '/api/admin/matches', d);
+    lastLeague = d.league || lastLeague; lastLeagueLogo = d.leagueLogo; toast('Saved ✔'); await load();
+    if (another) { F.home = F.away = null; F.overlay = F.crop = undefined; const k = new Date($('kick').value); k.setHours(k.getHours() + 2); $('kick').value = toLocalInput(k.toISOString()); buildSrc([]); buildCom([]); showTeams(); }
+    else $('matchDlg').close();
+  } catch (e) { toast(e.message, true); }
 }
-refresh();
-setInterval(refresh, 5000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+$('saveBtn').onclick = () => saveMatch(false); $('anotherBtn').onclick = () => saveMatch(true);
+
+
+/* ---------- screen layout designer: glass + logos + crop, for all matches or one match ---------- */
+const LY = { m: null, scope: 'all', ov: null, crop: null, sel: '', n: 0, tab: 'panels' };
+const ZERO = () => ({ t: 0, r: 0, b: 0, l: 0, stretch: false });
+const lyP = () => LY.ov.panels.find(p => p.id === LY.sel);
+const lyNew = (type, extra) => {
+  const id = 'p' + Date.now().toString(36) + (LY.n++);
+  return { ...(type === 'logo'
+    ? { type, x: 4, y: 4, w: 14, h: 14, opacity: 100, src: '' }
+    : { type: 'glass', x: 0, y: 90, w: 100, h: 10, color: '#ffffff', tint: 0, blur: 8, opacity: 100, radius: 10, shine: 70 }), ...extra, id };
+};
+function lyLoad(scope) {              // load the saved layout for this scope
+  LY.scope = scope; const m = LY.m;
+  const ov = scope === 'match' && m && m.overlay ? m.overlay : S.defaultOverlay || Overlay.DEFAULT;
+  const cr = scope === 'match' && m && m.crop ? m.crop : S.defaultCrop || ZERO();
+  LY.ov = Overlay.clone(ov); LY.crop = { ...ZERO(), ...Overlay.clone(cr) };
+  LY.sel = LY.ov.panels[0] ? LY.ov.panels[0].id : '';
+  $('lyClr').checked = S.matches.some(x => x.overlay || x.crop);
+  $('lyClrWrap').hidden = scope !== 'all';
+  for (const b of $('lyScope').children) b.classList.toggle('on', b.dataset.s === scope);
+  $('lyInfo').textContent = scope === 'all' ? 'Editing the layout every match uses. Set it once – it shows on all matches, including new ones.'
+    : 'Only for ' + m.home + ' vs ' + m.away + '. It replaces the all-matches layout on this match.';
+  lyDraw();
+}
+function openLayout(m) {
+  LY.m = m || null; LY.tab = 'panels'; lyTab('panels');
+  $('scMatch').hidden = !m;
+  lyLoad(m && (m.overlay || m.crop) ? 'match' : 'all'); $('lyDlg').showModal();
+}
+$('lyAllBtn').onclick = () => openLayout(null);
+$('lyScope').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.hidden) lyLoad(b.dataset.s); });
+function lyTab(t) {
+  LY.tab = t;
+  for (const b of $('lyTabs').children) b.classList.toggle('on', b.dataset.t === t);
+  $('lyPanelsUI').hidden = t !== 'panels'; $('lyCropUIp').hidden = t !== 'crop';
+  $('lyStage').classList.toggle('cropmode', t === 'crop'); $('lyCrop').hidden = t !== 'crop';
+  if (LY.crop) lyView();
+}
+$('lyTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) lyTab(b.dataset.t); });
+function lyDraw() { lyView(); lyChips(); lyControls(); lyCropSliders(); }
+function lyView() {                   // preview, selection handles, crop marks (keeps sliders alive while dragging)
+  $('lyVid').style.transform = LY.tab === 'crop' ? '' : Overlay.cropTransform(LY.crop);   // result of the crop, as viewers see it
+  Overlay.render($('lyOv'), LY.ov, { edit: true });
+  const p = lyP(), pan = LY.tab === 'panels' && p;
+  for (const el of $('lyOv').children) el.classList.toggle('sel', el.dataset.pid === LY.sel);
+  $('hN').hidden = $('hSE').hidden = !pan;
+  if (pan) {
+    $('hN').style.left = 'calc(' + (p.x + p.w / 2) + '% - 28px)'; $('hN').style.top = 'calc(' + p.y + '% + 4px)';
+    $('hSE').style.left = 'calc(' + (p.x + p.w) + '% - 34px)'; $('hSE').style.top = 'calc(' + (p.y + p.h) + '% - 34px)';
+  }
+  const c = LY.crop, q = s => $('lyCrop').querySelector('[data-s=' + s + ']'), h = e => $('lyCrop').querySelector('[data-e=' + e + ']');
+  q('t').style.cssText = 'left:0;right:0;top:0;height:' + c.t + '%;border-bottom-width:2px';
+  q('b').style.cssText = 'left:0;right:0;bottom:0;height:' + c.b + '%;border-top-width:2px';
+  q('l').style.cssText = 'left:0;top:0;bottom:0;width:' + c.l + '%;border-right-width:2px';
+  q('r').style.cssText = 'right:0;top:0;bottom:0;width:' + c.r + '%;border-left-width:2px';
+  h('t').style.top = c.t + '%'; h('b').style.top = (100 - c.b) + '%'; h('l').style.left = c.l + '%'; h('r').style.left = (100 - c.r) + '%';
+  lySync();
+}
+function lyChips() {
+  let g = 0, l = 0;
+  $('lyChips').innerHTML = LY.ov.panels.map(p => '<button class="lyChip' + (p.id === LY.sel ? ' on' : '') + '" data-id="' + p.id + '">' + (p.type === 'logo' ? '🖼 Logo ' + (++l) : '💧 Glass ' + (++g)) + '</button>').join('') || '<span class="meta">Nothing on the screen yet – add glass or a logo.</span>';
+}
+const lySl = (k, label, min, max, step, attr) => '<div><label>' + label + ' <b data-v="' + k + '"></b></label><input type="range" ' + (attr || 'data-k') + '="' + k + '" min="' + min + '" max="' + max + '" step="' + step + '"></div>';
+function lyCropSliders() { $('lyCropSl').innerHTML = [['t', 'Cut top'], ['b', 'Cut bottom'], ['l', 'Cut left'], ['r', 'Cut right']].map(x => lySl(x[0], x[1] + ' %', 0, 45, 0.5, 'data-c')).join(''); lySync(); }
+function lyControls() {
+  const p = lyP(), box = $('lyCtl');
+  if (!p) { box.innerHTML = ''; return; }
+  let h = '<h2>' + (p.type === 'logo' ? 'Logo' : 'Liquid glass') + '</h2><div class="row2">' +
+    lySl('x', 'Left', 0, 100, 0.5) + lySl('y', 'Top', 0, 100, 0.5) + lySl('w', 'Width', 2, 100, 0.5) + lySl('h', 'Height (stretch up / down)', 2, 100, 0.5) + '</div>';
+  if (p.type === 'glass') {
+    h += '<div class="row2"><div><label>Colour tint</label><input type="color" data-k="color"></div>' + lySl('tint', 'Tint strength', 0, 100, 1) + '</div>' +
+      '<div class="row2">' + lySl('opacity', 'Visible (lower = more see-through)', 0, 100, 1) + lySl('blur', 'Blur', 0, 30, 1) + lySl('radius', 'Rounded corners', 0, 50, 1) + lySl('shine', 'Shine / liquid glow', 0, 100, 1) + '</div>' +
+      '<div class="bar" style="margin-top:8px">' + ['#ffffff', '#000000', '#0a1f44', '#8b0000', '#006400', '#ff7a1a'].map(c => '<button data-sw="' + c + '" style="background:' + c + ';width:40px;border:1px solid #fff5"></button>').join('') + '</div>';
+  } else {
+    const m = LY.m || {};
+    h += '<label>Logo picture link</label><input data-k="src" placeholder="https://…/logo.png">' +
+      '<div class="bar" style="margin-top:6px">' + [[S.siteLogo, 'My logo'], [m.leagueLogo, 'Competition'], [m.homeLogo, m.home], [m.awayLogo, m.away]].filter(x => x[0]).map(x => '<button data-use="' + esc(x[0]) + '">' + esc(x[1]) + '</button>').join('') + '</div>' +
+      '<div class="row2">' + lySl('opacity', 'Visible', 0, 100, 1) + '</div>';
+  }
+  box.innerHTML = h; lySync();
+}
+function lySync() {
+  const p = lyP();
+  if (p) for (const i of $('lyCtl').querySelectorAll('[data-k]')) { const v = p[i.dataset.k]; if (document.activeElement !== i || i.type === 'range') i.value = v == null ? '' : v;
+    const o = $('lyCtl').querySelector('[data-v="' + i.dataset.k + '"]'); if (o) o.textContent = i.value; }
+  for (const i of $('lyCropSl').querySelectorAll('[data-c]')) { i.value = LY.crop[i.dataset.c]; $('lyCropSl').querySelector('[data-v="' + i.dataset.c + '"]').textContent = i.value; }
+  $('lyStretch').checked = !!LY.crop.stretch;
+}
+$('lyCtl').addEventListener('input', e => {
+  const i = e.target.closest('[data-k]'), p = lyP(); if (!i || !p) return;
+  const k = i.dataset.k; p[k] = (i.type === 'range') ? +i.value : i.value;
+  if (k === 'x') p.w = Math.min(p.w, 100 - p.x); if (k === 'y') p.h = Math.min(p.h, 100 - p.y);
+  if (k === 'w') p.x = Math.min(p.x, 100 - p.w); if (k === 'h') p.y = Math.min(p.y, 100 - p.h);
+  lyView();
+});
+$('lyCropSl').addEventListener('input', e => {
+  const i = e.target.closest('[data-c]'); if (!i) return; const k = i.dataset.c, c = LY.crop, opp = { t: 'b', b: 't', l: 'r', r: 'l' }[k];
+  c[k] = Math.min(+i.value, 85 - c[opp]); lyView();
+});
+$('lyStretch').onchange = () => { LY.crop.stretch = $('lyStretch').checked; lyView(); };
+$('lyCropReset').onclick = () => { LY.crop = ZERO(); lyView(); };
+$('lyCtl').addEventListener('click', e => {
+  const b = e.target.closest('button'), p = lyP(); if (!b || !p) return;
+  if (b.dataset.sw) { p.color = b.dataset.sw; if (!p.tint) p.tint = 45; lyView(); lyControls(); }
+  if (b.dataset.use) { p.src = b.dataset.use; lyView(); lyControls(); }
+});
+$('lyChips').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) { LY.sel = b.dataset.id; lyDraw(); } });
+const lyAdd = (type, extra) => {
+  if (LY.ov.panels.length >= 8) return toast('Up to 8 items', true);
+  const p = lyNew(type, extra); LY.ov.panels.push(p); LY.sel = p.id; lyDraw();
+};
+$('addGlass').onclick = () => lyAdd('glass', { y: 40, h: 14, tint: 25 });
+$('addLogo').onclick = () => lyAdd('logo', { src: S.siteLogo || '' });
+$('lyDup').onclick = () => { const p = lyP(); if (p) lyAdd(p.type, { ...p, x: Math.min(p.x + 3, 100 - p.w), y: Math.min(p.y + 3, 100 - p.h) }); };
+$('lyDel').onclick = () => { LY.ov.panels = LY.ov.panels.filter(p => p.id !== LY.sel); LY.sel = LY.ov.panels.length ? LY.ov.panels[LY.ov.panels.length - 1].id : ''; lyDraw(); };
+$('lyClose').onclick = () => $('lyDlg').close();
+
+/* drag a panel to move it, drag the handles to stretch it, drag the yellow bars to crop */
+let drag = null;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+$('lyStage').addEventListener('pointerdown', e => {
+  const st = $('lyStage'); let mode = '', key = '', p = lyP();
+  if (e.target.id === 'hN') mode = 'n'; else if (e.target.id === 'hSE') mode = 'se';
+  else if (e.target.dataset && e.target.dataset.e) { mode = 'crop'; key = e.target.dataset.e; }
+  else { const el = e.target.closest('.ovp'); if (el && LY.tab === 'panels') { if (el.dataset.pid !== LY.sel) { LY.sel = el.dataset.pid; lyChips(); lyControls(); } mode = 'move'; p = lyP(); } }
+  if (!mode || (mode !== 'crop' && !p)) return;
+  e.preventDefault(); st.setPointerCapture(e.pointerId);
+  const r = st.getBoundingClientRect(); drag = { mode, key, sx: e.clientX, sy: e.clientY, W: r.width, H: r.height, o: p ? { ...p } : null, c: { ...LY.crop } }; lyView();
+});
+$('lyStage').addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = (e.clientX - drag.sx) / drag.W * 100, dy = (e.clientY - drag.sy) / drag.H * 100, o = drag.o, r1 = v => Math.round(v * 10) / 10;
+  if (drag.mode === 'crop') {
+    const c = LY.crop, k = drag.key, s = drag.c, d = { t: dy, b: -dy, l: dx, r: -dx }[k], opp = { t: 'b', b: 't', l: 'r', r: 'l' }[k];
+    c[k] = r1(clamp(s[k] + d, 0, Math.min(45, 85 - s[opp]))); return lyView();
+  }
+  const p = lyP(); if (!p) return;
+  if (drag.mode === 'move') { p.x = r1(clamp(o.x + dx, 0, 100 - o.w)); p.y = r1(clamp(o.y + dy, 0, 100 - o.h)); }
+  else if (drag.mode === 'se') { p.w = r1(clamp(o.w + dx, 2, 100 - o.x)); p.h = r1(clamp(o.h + dy, 2, 100 - o.y)); }
+  else { const ny = clamp(o.y + dy, 0, o.y + o.h - 2); p.y = r1(ny); p.h = r1(o.h + (o.y - ny)); }   // top handle: bottom edge stays put
+  lyView();
+});
+['pointerup', 'pointercancel'].forEach(ev => $('lyStage').addEventListener(ev, () => { drag = null; }));
+
+$('lySave').onclick = async () => {
+  try {
+    const ov = Overlay.clone(LY.ov), crop = Overlay.clone(LY.crop);
+    if (LY.scope === 'all') { await api('PUT', '/api/admin/layout', { overlay: ov, crop, clearMatches: $('lyClr').checked }); toast('Saved on ALL matches ✔'); }
+    else { await api('PUT', '/api/admin/matches/' + LY.m.id, { ...LY.m, overlay: ov, crop }); toast('Saved on this match ✔'); }
+    $('lyDlg').close(); load();
+  } catch (e) { toast(e.message, true); }
+};
+$('lyReset').onclick = async () => {
+  if (!confirm(LY.scope === 'all' ? 'Remove the all-matches layout (back to the slim glass strip, no crop)?' : 'Remove this match\'s own layout and use the all-matches layout?')) return;
+  try {
+    if (LY.scope === 'all') await api('PUT', '/api/admin/layout', { overlay: null, crop: null });
+    else await api('PUT', '/api/admin/matches/' + LY.m.id, { ...LY.m, overlay: null, crop: null });
+    toast('Reset ✔'); $('lyDlg').close(); load();
+  } catch (e) { toast(e.message, true); }
+};
+
+/* ---------- team picker ---------- */
+function openPick(side){ pickSide = side; $('pq').value = ''; renderPick(); $('pickDlg').showModal(); }
+function renderPick(){
+  const raw = $('pq').value.trim(), q = raw.toLowerCase();
+  const list = S.teams.filter(t => t.name.toLowerCase().includes(q)).sort(byName);
+  const have = new Set(S.teams.map(t => t.name.toLowerCase()));
+  $('pchips').innerHTML = chips(pComp);
+  const clubs = CLUBS.filter(c => (!pComp || c.comps.includes(pComp)) && c.name.toLowerCase().includes(q) && !have.has(c.name.toLowerCase())).slice(0, 60);
+  $('pclubs').innerHTML = clubsErr ? '<div class="meta" style="padding:8px">Club library not found on this server (clubs.json and the badge pictures are missing).</div>' : clubs.length ? '<h2>Club library – tap to add</h2>' + clubs.map(c => '<div class="item" data-club="' + c.id + '">' + badge(c.logo) + '<span>' + esc(c.name) + '</span><small>' + esc(c.comps.join(' · ')) + '</small></div>').join('') : '';
+  $('plist').innerHTML = list.map(t => '<div class="item" data-id="' + t.id + '">' + badge(t.logo) + '<span>' + esc(t.name) + '</span></div>').join('') || '<div class="meta">No team found – add it below.</div>';
+  $('padd').style.display = raw && !S.teams.some(t => t.name.toLowerCase() === q) ? 'block' : 'none'; $('pnew').textContent = raw;
+}
+function choose(t){ F[pickSide] = { id: t.id, name: t.name, logo: t.logo || '' }; showTeams(); $('pickDlg').close(); }
+$('pickHome').onclick = () => openPick('home'); $('pickAway').onclick = () => openPick('away');
+$('pq').oninput = renderPick; $('cancelP').onclick = () => $('pickDlg').close();
+const COMPS = [['', 'All'], ['Premier League', 'English'], ['La Liga', 'Spanish'], ['Champions League', 'UEFA']];
+const chips = cur => COMPS.map(([v, l]) => '<button class="chip' + (cur === v ? ' on' : '') + '" data-c="' + v + '">' + l + '</button>').join('');
+let pComp = '', bComp = '';
+document.addEventListener('click', e => { const c = e.target.closest('#pchips .chip, #bchips .chip'); if (!c) return; if (c.closest('#pchips')) { pComp = c.dataset.c; renderPick(); } else { bComp = c.dataset.c; renderBadges(); } });
+let CLUBS = []; let clubsErr = false;
+fetch('/logos/clubs.json').then(r => r.json()).then(j => { if (Array.isArray(j)) CLUBS = j; else clubsErr = true; }).catch(() => { clubsErr = true; });
+$('pwrap').onclick = async e => {
+  const i = e.target.closest('.item'); if (!i) return;
+  if (!i.dataset.club) return choose(S.teams.find(t => t.id === i.dataset.id));
+  const c = CLUBS.find(x => x.id === i.dataset.club);
+  try { const t = await api('POST', '/api/admin/teams', { name: c.name, logo: c.logo }); await load(); choose(t); } catch (err) { toast(err.message, true); }
+};
+/* club badge chooser (fills a badge field) */
+let badgeFor = null;
+function openBadges(logoInput, nameInput){ badgeFor = { logoInput, nameInput }; bComp = ''; $('bq').value = ''; renderBadges(); $('badgeDlg').showModal(); }
+function renderBadges(){
+  const q = $('bq').value.trim().toLowerCase();
+  $('bchips').innerHTML = chips(bComp);
+  $('bgrid').innerHTML = CLUBS.filter(c => (!bComp || c.comps.includes(bComp)) && c.name.toLowerCase().includes(q)).map(c => '<div class="bc" data-id="' + c.id + '"><img src="' + esc(c.logo) + '" loading="lazy" alt=""><span>' + esc(c.name) + '</span></div>').join('') || '<div class="meta">No club found.</div>';
+}
+$('bq').oninput = renderBadges; $('cancelB').onclick = () => $('badgeDlg').close();
+$('bgrid').onclick = e => {
+  const b = e.target.closest('.bc'); if (!b || !badgeFor) return; const c = CLUBS.find(x => x.id === b.dataset.id);
+  badgeFor.logoInput.value = c.logo;
+  if (badgeFor.nameInput && !badgeFor.nameInput.value.trim()) badgeFor.nameInput.value = c.name;
+  badgeFor.logoInput.dispatchEvent(new Event('input')); $('badgeDlg').close();
+};
+$('tBadge').onclick = () => openBadges($('tLogo'), $('tName')); $('pBadge').onclick = () => openBadges($('plogo'), null);
+$('padBtn').onclick = async () => {
+  try { const t = await api('POST', '/api/admin/teams', { name: $('pq').value, logo: $('plogo').value.trim() }); $('plogo').value = ''; await load(); choose(t); }
+  catch (e) { toast(e.message, true); }
+};
+
+/* ---------- teams tab ---------- */
+function renderTeams(){
+  const q = $('tq').value.trim().toLowerCase(), list = S.teams.filter(t => t.name.toLowerCase().includes(q)).sort(byName);
+  $('teams').innerHTML = list.length ? list.map(t => '<div class="trow" data-id="' + t.id + '">' + badge(t.logo) + '<b>' + esc(t.name) + '</b><button data-a="edit">Edit</button><button class="red" data-a="del">✕</button></div>').join('') : '<div class="box meta">No teams yet – add one, or pick “＋ Add new team” when creating a match.</div>';
+}
+function openTeam(t){ teamId = t ? t.id : ''; $('tTitle').textContent = t ? 'Edit team' : 'Add team'; $('tName').value = t ? t.name : ''; $('tLogo').value = t ? t.logo : ''; prevTeam(); $('teamDlg').showModal(); }
+function prevTeam(){ $('tPrev').innerHTML = badge($('tLogo').value.trim()) + '<b>' + esc($('tName').value || 'Team name') + '</b>'; }
+$('tName').oninput = $('tLogo').oninput = prevTeam; $('newTeam').onclick = () => openTeam(); $('cancelT').onclick = () => $('teamDlg').close();
+$('tSave').onclick = async () => {
+  const d = { name: $('tName').value, logo: $('tLogo').value.trim() };
+  try { teamId ? await api('PUT', '/api/admin/teams/' + teamId, d) : await api('POST', '/api/admin/teams', d); toast('Saved ✔'); $('teamDlg').close(); load(); } catch (e) { toast(e.message, true); }
+};
+$('teams').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; const t = S.teams.find(x => x.id === b.closest('[data-id]').dataset.id); if (!t) return;
+  if (b.dataset.a === 'edit') openTeam(t);
+  else if (confirm('Delete ' + t.name + '? Matches already using it keep the name.')) api('DELETE', '/api/admin/teams/' + t.id).then(() => { toast('Deleted'); load(); }).catch(err => toast(err.message, true));
+};
+
+/* ---------- settings ---------- */
+$('saveName').onclick = async () => { try { await api('PUT', '/api/admin/settings', { leagueName: $('lname').value, siteName: $('sname').value, siteLogo: $('slogo').value.trim() }); toast('Saved ✔'); load(); } catch (e) { toast(e.message, true); } };
+
+/* ---------- card backgrounds ---------- */
+let bgSel = '';
+const bgThumbUrl = id => { const b = (S.backgrounds || []).find(x => x.id === id); return b ? b.url : (/^https?:/i.test(id) ? id : ''); };
+function showBg(){
+  const u = bgThumbUrl(bgSel);
+  const name = u ? ((S.backgrounds || []).find(x => x.id === bgSel) || { name: 'Custom picture' }).name : 'None (plain colour)';
+  $('pickBg').innerHTML = (u ? '<img src="' + esc(u) + '" alt="" style="width:44px;height:28px;object-fit:cover;border-radius:6px">' : '') + '<span>' + esc(name) + '</span>';
+}
+$('pickBg').onclick = () => { renderBgPick(); $('bgDlg').showModal(); };
+function renderBgPick(){
+  const items = [{ id: '', name: 'None (plain colour)', url: '' }, ...(S.backgrounds || [])];
+  $('bgGrid').innerHTML = items.map(b => '<div class="bt' + (b.id === bgSel ? ' on' : '') + '" data-id="' + esc(b.id) + '">' +
+    (b.url ? '<img src="' + esc(b.url) + '" alt="" style="width:100%;height:70px;object-fit:cover;border-radius:8px">' : '<div style="height:70px;border-radius:8px;background:#151922;display:grid;place-items:center;color:var(--muted);font-size:.75rem">plain</div>') +
+    '<div class="meta" style="margin-top:4px;color:#fff">' + esc(b.name) + '</div></div>').join('');
+}
+$('bgGrid').onclick = e => { const t = e.target.closest('[data-id]'); if (!t) return; bgSel = t.dataset.id; showBg(); $('bgDlg').close(); };
+$('cancelBg').onclick = () => $('bgDlg').close();
+function renderBgList(){
+  $('bgList').innerHTML = (S.backgrounds || []).map(b => '<div class="bgl" data-id="' + esc(b.id) + '"><img src="' + esc(b.url) + '" alt=""><b>' + esc(b.name) + '</b><button class="red" data-a="bgdel">Delete</button></div>').join('') || '<div class="meta">No backgrounds yet.</div>';
+}
+$('bgList').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const id = b.closest('[data-id]').dataset.id;
+  if (confirm('Delete this background? Matches using it will show the plain colour.'))
+    api('DELETE', '/api/admin/backgrounds/' + id).then(() => { toast('Deleted'); load(); }).catch(err => toast(err.message, true));
+};
+$('bgAdd').onclick = async () => {
+  const url = $('bgUrl').value.trim();
+  if (!/^https?:\/\//i.test(url)) return toast('Enter a full picture link starting with http', true);
+  try { await api('POST', '/api/admin/backgrounds', { name: $('bgName').value.trim() || 'Background', url }); $('bgName').value = ''; $('bgUrl').value = ''; toast('Background added ✔'); load(); }
+  catch (e) { toast(e.message, true); }
+};
+function renderAll(){ $('lname').value = S.leagueName; $('sname').value = S.siteName || ''; $('slogo').value = S.siteLogo || ''; renderBgList(); renderMatches(); renderTeams(); }
+setInterval(() => { if (token && !document.querySelector('dialog[open]')) renderMatches(); }, 60000);
+if (token) start();
 </script>
 </body>
 </html>
