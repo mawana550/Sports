@@ -62,5 +62,13 @@
       el.appendChild(d);
     }
   }
-  window.Overlay = { render, DEFAULT, clone };
+  // CSS transform that cuts the cropped edges off and zooms the rest to fill (origin must be 0 0)
+  function cropTransform(c) {
+    if (!c || !(c.t || c.r || c.b || c.l)) return '';
+    const t = c.t / 100, r = c.r / 100, b = c.b / 100, l = c.l / 100, sx = 1 / (1 - l - r), sy = 1 / (1 - t - b);
+    if (c.stretch) return 'translate(' + (-l * sx * 100) + '%,' + (-t * sy * 100) + '%) scale(' + sx + ',' + sy + ')';
+    const k = Math.max(sx, sy), cx = (l + 1 - r) / 2, cy = (t + 1 - b) / 2;   // keep proportions, centre on what is left
+    return 'translate(' + (50 - k * cx * 100) + '%,' + (50 - k * cy * 100) + '%) scale(' + k + ')';
+  }
+  window.Overlay = { render, DEFAULT, clone, cropTransform };
 })();
