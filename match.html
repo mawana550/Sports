@@ -38,53 +38,6 @@
     padding:6px 12px; border-radius:16px; font-size:.9rem; pointer-events:none; opacity:0; transition:opacity .2s; }
   .hint.on { opacity:1; }
 
-  /* ---- Liquid glass strip: hides the burned-in ticker / score words at the bottom of the stream ---- */
-  .glass {
-    position:absolute; left:0; right:0; bottom:0;
-    /* REDUCED SIZE AGAIN - Slimmer profile */
-    height:clamp(20px, 6%, 40px); 
-    z-index:4; pointer-events:none; overflow:hidden;
-    border-radius:10px 10px 0 0;
-    background:
-      radial-gradient(120% 150% at 50% 125%, rgba(255,255,255,.24), rgba(255,255,255,0) 62%),
-      linear-gradient(180deg, rgba(255,255,255,.17), rgba(255,255,255,.04) 32%, rgba(255,255,255,.09));
-    -webkit-backdrop-filter:blur(10px) saturate(190%) brightness(1.06) contrast(1.05);
-    backdrop-filter:blur(10px) saturate(190%) brightness(1.06) contrast(1.05);
-    box-shadow:
-      inset 0 1px 0 rgba(255,255,255,.55),
-      inset 0 -1px 0 rgba(255,255,255,.16),
-      inset 0 16px 26px -20px rgba(255,255,255,.8),
-      0 -10px 30px rgba(0,0,0,.28);
-    transition:opacity .25s ease;
-  }
-  .glass.dim { opacity:0; }
-  .glass::before {                       /* slow drifting liquid blobs */
-    content:''; position:absolute; inset:-40% -10%;
-    background:
-      radial-gradient(closest-side, rgba(255,255,255,.32), transparent 70%) 15% 60%/45% 60% no-repeat,
-      radial-gradient(closest-side, rgba(140,200,255,.26), transparent 70%) 85% 40%/50% 70% no-repeat,
-      radial-gradient(closest-side, rgba(255,255,255,.18), transparent 70%) 55% 80%/60% 55% no-repeat;
-    filter:blur(6px);
-    opacity:.75;
-    animation:glassDrift 14s ease-in-out infinite alternate;
-  }
-  .glass::after {                        /* specular sheen sweeping across the glass */
-    content:''; position:absolute; inset:0;
-    background:linear-gradient(100deg, transparent 25%, rgba(255,255,255,.10) 42%, rgba(255,255,255,.30) 50%, rgba(255,255,255,.10) 58%, transparent 75%);
-    background-size:240% 100%;
-    mix-blend-mode:screen;
-    animation:glassSheen 8s linear infinite;
-  }
-  @keyframes glassSheen { from { background-position:200% 0; } to { background-position:-100% 0; } }
-  @keyframes glassDrift {
-    from { transform:translate3d(-2%, 1%, 0) scale(1); }
-    to   { transform:translate3d(2%, -1%, 0) scale(1.08); }
-  }
-  @media (prefers-reduced-motion: reduce) { .glass::before, .glass::after { animation:none; } }
-  @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-    .glass { background:linear-gradient(180deg, rgba(12,16,26,.86), rgba(12,16,26,.94)); }
-  }
-
   .info { padding:16px 14px 4px; }
   .head { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px; }
   .meta { margin-top:10px; text-align:center; color:var(--muted); font-size:.95rem; display:flex; justify-content:center; align-items:center; gap:8px; }
@@ -116,7 +69,7 @@
   <div class="status" id="status" style="display:none"></div>
   <button class="unmute" id="unmute" type="button" hidden>🔈 Tap to unmute</button>
   <button class="tapfs" id="tapFs" type="button" hidden>Tap for full screen</button>
-  <div class="glass" id="glass"></div>
+  <div class="ovl" id="glass"></div>
   <div class="hint" id="hint"></div>
   <div class="shield" id="shield" hidden></div>
   <div class="tools" id="tools">
@@ -135,6 +88,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script src="/common.js"></script>
+<script src="/overlay.js"></script>
 <script>
 const id = new URLSearchParams(location.search).get('id');
 const video = $('video'), frame = $('frame'), player = $('player');
@@ -338,6 +292,12 @@ function drawInfo() {
   $('delay').oninput = () => { $('dv').textContent = $('delay').value + 's'; if (dnode) dnode.delayTime.value = +$('delay').value; };
   if (audio && dnode) $('delayBox').hidden = false;
 }
+let ovKey = null;
+function drawOverlay() {                    // the admin's screen layout for this match (glass panels, logos); default = slim bottom strip
+  const k = JSON.stringify(M.overlay || null);
+  if (k === ovKey) return;
+  ovKey = k; Overlay.render($('glass'), M.overlay);
+}
 function drawMore() {
   const others = visibleMatches(S).filter(m => m.id !== M.id);
   $('more').innerHTML = others.length ? '<h3>More matches</h3>' + leagueCards(others, M.id) : '';
@@ -350,7 +310,7 @@ function applyState(first) {
   document.title = M.home + ' vs ' + M.away + ' · ' + (S.siteName || 'Rock Videos');
   $('brand').textContent = S.siteName || 'Rock Videos';
   if (idx >= M.sources.length) idx = 0;
-  drawInfo(); drawMore();
+  drawInfo(); drawMore(); drawOverlay();
   if (first && !defaultDone) {                                  // sound starts on the English commentary when the match has one
     defaultDone = true;
     const e = (M.commentary || []).find(isEnglish);
@@ -404,7 +364,7 @@ let glassOn = true;
 try { glassOn = localStorage.vglass !== '0'; } catch {}
 function drawGlass() {
   const g = $('glass'), b = $('glassBtn');
-  g.hidden = !glassOn;
+  g.classList.toggle('noglass', !glassOn);
   b.classList.toggle('on', glassOn);
   b.setAttribute('aria-pressed', glassOn);
 }
@@ -414,7 +374,7 @@ $('glassBtn').onclick = () => {
 };
 drawGlass();
 let glassT = null;                                 // step aside for a moment while the controls are being used
-function pokeGlass() { const g = $('glass'); if (!g || g.hidden) return; g.classList.add('dim'); clearTimeout(glassT); glassT = setTimeout(() => g.classList.remove('dim'), 2600); }
+function pokeGlass() { const g = $('glass'); if (!g || g.classList.contains('noglass')) return; g.classList.add('dim'); clearTimeout(glassT); glassT = setTimeout(() => g.classList.remove('dim'), 2600); }
 ['pointerdown', 'touchstart'].forEach(ev => player.addEventListener(ev, pokeGlass, { passive: true }));
 
 /* ---------- full screen, chosen per device ---------- */
