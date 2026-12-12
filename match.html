@@ -23,7 +23,8 @@
     border-radius:20px; padding:8px 14px; font-size:.95rem; }
   .tapfs { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:6; background:rgba(0,0,0,.72); color:#fff;
     border:2px solid var(--brand); border-radius:28px; padding:12px 22px; font-size:1.05rem; font-weight:600; }
-  .player video, .player iframe { position:absolute; inset:0; width:100%; height:100%; border:0; background:#000; }
+  .player { overflow:hidden; }
+  .player video, .player iframe { position:absolute; inset:0; width:100%; height:100%; border:0; background:#000; transform-origin:0 0; transform:var(--crop,none); }
   .player [hidden] { display:none; }
   .status { position:absolute; inset:0; display:grid; place-items:center; color:#cfd5e3; font-size:1.1rem; pointer-events:none; text-align:center; padding:0 20px; }
   .tools { position:absolute; top:8px; right:8px; z-index:6; display:flex; gap:8px; }
@@ -292,11 +293,16 @@ function drawInfo() {
   $('delay').oninput = () => { $('dv').textContent = $('delay').value + 's'; if (dnode) dnode.delayTime.value = +$('delay').value; };
   if (audio && dnode) $('delayBox').hidden = false;
 }
-let ovKey = null;
+let ovKey = null, cropOn = false, lockOn = false, hasLayout = false;
 function drawOverlay() {                    // the admin's screen layout for this match (glass panels, logos); default = slim bottom strip
-  const k = JSON.stringify(M.overlay || null);
+  const ov = M.overlay || S.defaultOverlay || null, crop = M.crop || S.defaultCrop || null;   // the match's own layout, else the all-matches layout
+  const k = JSON.stringify([ov, crop]);
   if (k === ovKey) return;
-  ovKey = k; Overlay.render($('glass'), M.overlay);
+  ovKey = k; Overlay.render($('glass'), ov);
+  const tr = Overlay.cropTransform(crop);                   // cropped edges are cut off and not shown
+  player.style.setProperty('--crop', tr || 'none'); cropOn = !!tr; hasLayout = !!(tr || ov);
+  video.controls = !cropOn && !lockOn;                      // native controls would be cropped too
+
 }
 function drawMore() {
   const others = visibleMatches(S).filter(m => m.id !== M.id);
@@ -347,7 +353,7 @@ $('pipBtn').onclick = () => {
   else if (video.webkitSetPresentationMode) video.webkitSetPresentationMode('picture-in-picture');
 };
 function setLock(on) {
-  $('shield').hidden = $('unlockBtn').hidden = !on; $('tools').hidden = on; video.controls = !on;
+  lockOn = on; $('shield').hidden = $('unlockBtn').hidden = !on; $('tools').hidden = on; video.controls = !on && !cropOn;
   if (on) hint('Screen locked');
 }
 function drawLd() { const b = $('ldBtn'); b.textContent = 'Load data: ' + (loadData ? 'On · ~' + loadDelay + 's' : 'Off'); b.classList.toggle('on', loadData); b.setAttribute('aria-pressed', loadData); }
@@ -392,7 +398,7 @@ function setFake(on) { fake = on; document.body.classList.toggle('fs', on); sync
 
 function enterFs() {
   if (device === 'iphone') {            // iPhone: Apple's own full-screen player (no browser bars, like other apps)
-    if (!video.hidden && video.webkitEnterFullscreen) { try { video.webkitEnterFullscreen(); return; } catch {} }
+    if (!hasLayout && !video.hidden && video.webkitEnterFullscreen) { try { video.webkitEnterFullscreen(); return; } catch {} }   // native player cannot show the crop / logo / glass
     return setFake(true);
   }
   const req = player.requestFullscreen || player.webkitRequestFullscreen;   // Android, iPad, laptops: real full screen, our buttons stay
@@ -414,6 +420,7 @@ function exitFs() {
 $('fsBtn').onclick = () => inFs() ? exitFs() : enterFs();
 $('tapFs').onclick = enterFs;
 video.addEventListener('dblclick', enterFs);
+video.addEventListener('click', () => { if (cropOn && !lockOn) { video.paused ? video.play().catch(() => {}) : video.pause(); } });
 
 video.addEventListener('webkitbeginfullscreen', () => { nativeFs = true; syncPrompt(); });
 video.addEventListener('webkitendfullscreen', () => { nativeFs = false; video.play().catch(() => {}); syncPrompt(); });
